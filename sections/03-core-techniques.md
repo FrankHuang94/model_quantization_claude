@@ -109,8 +109,7 @@ distinct `(s, z)` pairs are used per tensor. Finer granularity fits the data bet
 
 ![Quantization granularity vs. accuracy retention](../assets/charts/03_granularity_accuracy.png)
 
-The chart above (illustrative, reflecting typical weight-only LLM PTQ behavior)
-shows the payoff. At 8 bits, granularity barely matters — everything is
+The chart above shows the expected shape of the payoff. Its values are illustrative and were not measured; Section 05 has published results. At 8 bits, granularity barely matters — everything is
 near-lossless. As bits fall, the curves fan out dramatically: at 3–4 bits, moving
 from per-tensor to per-group (g=128) can be the difference between a broken model
 and a usable one, and per-group (g=32) extends usability to lower bits still. The
@@ -370,8 +369,9 @@ using the maturity taxonomy.
 | Weight-only W4A16 (GPTQ/AWQ, g=128) | High | Low–Medium (calibration) | 🟢 High | On-device LLM decode |
 | W4A16 + protected layers | High | Low–Medium | 🟢 High | LLM accuracy tuning |
 | Rotation W4A4 (QuaRot/SpinQuant) | Medium–High | Medium | 🟡 Low–Medium | Research; compute+memory |
-| Codebook 2-bit (QuIP#/AQLM) | Medium | High (optimization) | 🟡 Low | Extreme compression, slow kernels |
-| Quantization-native (BitNet) | High (if trained so) | Very high (full training) | 🔴 Research | Native low-bit models |
+| Codebook 2-bit (QuIP#/AQLM) | Medium | High (optimization) | 🟡 Low | Extreme compression of a finished checkpoint |
+| 2-bit QAT by the model's owner | High on short tasks | Very high (training pipeline) | 🟢 First-party (Apple, Gemma 4) | On-device assistants |
+| Quantization-native (BitNet) | High at small scale; unproven at large | Very high (full training) | 🟡 Open 2.4B model; one phone NPU | Native low-bit models |
 
 ## Choosing granularity, symmetry, and calibration together
 
@@ -553,8 +553,7 @@ flavors appear:
   lattice) stores a small learned codebook and represents each weight (or group of
   weights) by an index into it. This can approach the information-theoretic optimum
   at 2 bits, but the decode step (codebook lookup, possibly multi-codebook sums) is
-  more expensive than a uniform dequantize, which is why codebook methods deliver
-  excellent accuracy-per-bit but slower kernels.
+  more expensive than a uniform dequantize, which is why codebook size matters: QuIP# keeps its codebook in cache and decodes quickly, AQLM's larger codebooks do not fit and decode slowly (Section 05).
 
 The tradeoff is uniform's hardware-friendliness (a scale and a shift) versus
 non-uniform's better accuracy-per-bit at the cost of lookup/decode complexity.

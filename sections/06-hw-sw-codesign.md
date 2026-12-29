@@ -77,31 +77,30 @@ a real differentiator.
 
 ![Edge silicon × precision-format support](../assets/charts/06_hw_precision_heatmap.png)
 
-The heatmap summarizes native (●), emerging/partial (◐), and absent (—) support for each
-precision format across current-generation edge silicon. Reading it: **INT8 and FP16 are
-universal** — every serious edge accelerator runs them natively. **INT4** is now broadly
-supported natively (Qualcomm, MediaTek, NVIDIA, Intel, AMD) with some vendors partial.
-**FP8** is emerging, led by Qualcomm's 2025 flagship and NVIDIA. **INT2 and FP4** are the
-frontier, present natively only on the newest flagship silicon (Qualcomm INT2, NVIDIA
-Blackwell FP4) and absent elsewhere. The pattern confirms Sections 01 and 04: the
-sub-8-bit formats show a clear hardware-ahead-of-software, flagship-first diffusion
-pattern, and support claims for the newest formats carry confidence flags. The same data
-as a table, with the tooling context:
+The heatmap records what each vendor discloses for its newest silicon as of December 2026:
+listed as supported (●), partial, weights-only or inferred from tooling (◐), and not disclosed
+(—). Reading it: **INT8 and FP16 are universal** apart from Arm's integer-only microNPUs.
+**INT4** is broadly supported. **FP8** spread quickly in 2025–26: Qualcomm, MediaTek, Apple,
+Intel and NVIDIA all list it. **Below 4 bits**, Qualcomm lists INT2, MediaTek lists BitNet
+ternary processing, and Apple ships a 2-bit model without saying how its hardware decodes it.
+**FP4 arithmetic** at the edge means NVIDIA Jetson Thor; no phone vendor lists it. "Not
+disclosed" is a statement about documentation, not proof of absence. The same data as a table,
+with the tooling context:
 
 | Hardware (representative) | INT8 | INT4 | INT2 | FP8 | FP4 | Native low-bit note |
 |---|---|---|---|---|---|---|
-| Qualcomm Hexagon (8 Elite Gen 5) | ● | ● | ● | ● | ◐ | Breadth leader; INT2+FP8 in 2025 flagship ⚠️ |
-| Apple Neural Engine (A19/M5) | ● | ◐ | — | ◐ | — | Core ML/MLX exposed; details undisclosed ⚠️ |
-| MediaTek APU (Dimensity 9400) | ● | ● | ◐ | ◐ | — | NeuroPilot; strong INT4 |
-| Samsung Exynos NPU | ● | ◐ | — | ◐ | — | ENN SDK |
+| Qualcomm Hexagon (8 Elite Gen 5 / Gen 6) | ● | ● | ● | ● | — | Broadest integer list; Gen 6 adds an "Element Accelerator" |
+| Apple ANE + GPU accelerators (A20 Pro / M6) | ● | ● | ◐ | ● | ◐ | FP8 stated for A20 Pro; FP4 is a Core AI weight format; 2-bit used in Apple's own model ⚠️ |
+| MediaTek NPU (990 / 1090) | ● | ● | ◐ | ● | — | BitNet 1.58-bit since NPU 990; NPU 1090 doubles INT4 rate |
+| Samsung Exynos NPU (2600 / 2700) | ● | ◐ | — | — | — | 32K / 40K MAC; formats not itemised by Samsung |
 | Google Tensor / Edge TPU | ● | ◐ | — | — | — | INT8-centric (LiteRT) |
-| NVIDIA Jetson (Orin→Blackwell) | ● | ● | — | ● | ● | Broadest low-FP (Blackwell FP4) |
-| Intel NPU (Core Ultra) | ● | ● | — | ◐ | — | OpenVINO |
-| AMD Ryzen AI (XDNA 2) | ● | ● | — | ◐ | — | Block FP focus |
+| NVIDIA Jetson Thor | ● | ● | — | ● | ● | Only edge module with documented FP4 rates |
+| Intel NPU 5 (Core Ultra Series 3) | ● | ● | — | ● | — | OpenVINO; first Intel NPU with FP8 |
+| AMD Ryzen AI (XDNA 2) | ● | ● | — | — | — | Block FP16 and BF16 focus |
 | ARM Ethos NPU IP | ● | ◐ | — | — | — | Vela compiler; INT8-first |
-| Huawei Ascend / HiAI | ● | ● | — | ◐ | — | Ascend DaVinci cores |
+| Huawei Ascend 950 (data center) | ● | ◐ | — | ● | ● | FP8, MXFP8, MXFP4 and HiF8; Kirin NPU formats not disclosed |
 
-Legend: ● native · ◐ emerging/partial or SDK-limited · — none/unknown. Newest-format
+Legend: ● listed by the vendor · ◐ partial, weights-only or inferred from tooling · — not disclosed. Newest-format
 cells carry ⚠️ confidence flags; vendor disclosure of low-bit internals is often
 incomplete (Apple especially).
 
@@ -268,7 +267,7 @@ players clarifies the tooling sections that follow:
 
 - **Vendor compilers**: Qualcomm's QNN / AI Engine Direct (and the AIMET quantization
   front-end), Apple's Core ML compiler, MediaTek's NeuroPilot, ARM's Vela (for Ethos),
-  Intel's OpenVINO, NVIDIA's TensorRT. These produce the best performance on their target
+  Intel's OpenVINO, NVIDIA's TensorRT, and, since iOS 27, Apple's Core AI alongside Core ML. These produce the best performance on their target
   because they know the silicon intimately, at the cost of portability.
 - **Cross-vendor / open compilers**: **Apache TVM** (with its quantization and BYOC
   backends), **MLIR** (the compiler infrastructure underpinning many modern stacks,
@@ -526,17 +525,18 @@ must be too.
 Because the roofline analysis shows memory bandwidth — not peak TOPS — is the binding
 constraint for the memory-bound LLM-decode case, a bandwidth-oriented comparison is more
 useful than a TOPS table for reasoning about on-device generative AI. The table below
-gives representative figures (illustrative and approximate; exact values vary by
-configuration and are vendor-reported where noted ⚠️). The point is the *ratios and the
-relationship to model size*, not precise numbers.
+gives peak figures from vendor specifications or, for phones, computed from the published
+memory interface. Real workloads reach less than the peak.
 
 | Platform (representative) | Memory type | Approx bandwidth | Typical RAM | Implication for quantized LLM decode |
 |---|---|---|---|---|
-| Flagship phone SoC (Snapdragon 8 Elite Gen 5) | LPDDR5X | ~70–80 GB/s ⚠️ | 12–16 GB | 4-bit 7B fits + decodes at interactive rate |
-| Apple M-series (M5) | Unified LPDDR5X | ~150 GB/s ⚠️ | 16–32 GB | Larger 4-bit models + MoE feasible on-device |
+| Snapdragon 8 Elite Gen 5; Gen 6 with LPDDR5X | LPDDR5X | [84.8 GB/s](https://www.servethehome.com/qualcomm-unveils-snapdragon-8-elite-gen-6-and-elite-extreme-gen-6-next-gen-flagship-mobile-chips/) (computed) | 12–24 GB | 4-bit 7B fits + decodes at interactive rate |
+| Snapdragon 8 Elite Gen 6 / Extreme Gen 6 with LPDDR6 | LPDDR6 | 127.2 GB/s (computed) | up to 24 GB | About 50% more decode headroom than LPDDR5X |
+| Apple M6 (M5) | Unified LPDDR5X | [170](https://www.apple.com/newsroom/2026/08/apple-introduces-m6-and-m5-ultra-for-a-big-leap-in-performance-and-ai-compute/) (153) GB/s | up to 32 GB | Larger 4-bit models + MoE feasible on-device |
+| Apple M5 Max / M5 Ultra | Unified LPDDR5X | 614 GB/s / 1.2 TB/s | 128 GB (Max) | 70B-class dense and large MoE models |
 | Mid-range phone SoC | LPDDR5 | ~40–50 GB/s ⚠️ | 6–8 GB | 4-bit 3–4B class; 7B tight |
-| NVIDIA Jetson Orin | LPDDR5 | ~200 GB/s ⚠️ | 8–64 GB | High-throughput edge LLM/vision |
-| Laptop NPU (Core Ultra / Ryzen AI) | System LPDDR5 | ~100–120 GB/s ⚠️ | 16–32 GB | 4-bit 7–13B on-device |
+| NVIDIA Jetson Thor (T5000 / T4000) | LPDDR5X | [273 GB/s](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/thor/docs/jetson-thor-series-modules-datasheet_ds-11945-001.pdf) | 128 / 64 GB | 27B at 4 bits for agentic coding (Section 15) |
+| Copilot+ laptops (Snapdragon X2, Core Ultra, Ryzen AI) | System LPDDR5X | ~120–150 GB/s ⚠️ | 16–64 GB | 4-bit 7–13B on-device |
 | Microcontroller + Ethos-U | On-chip SRAM / low-BW flash | <10 GB/s | KB–MB | tinyML only; INT8 small models |
 
 The table makes the on-device-LLM reality concrete: whether a quantized model runs well is
@@ -544,7 +544,12 @@ governed by (1) does it *fit* in RAM at the chosen bit-width, and (2) is the mem
 *bandwidth* enough for an acceptable token rate. Both are quantization-dependent — 4-bit
 weights both fit in less RAM and stream faster than FP16 — which is why quantization is the
 enabling technology for on-device generative AI, and why bandwidth and RAM, not TOPS, are
-the numbers to check. A chip with high TOPS but low bandwidth will disappoint on LLM
+the numbers to check. Phone memory was the slowest-moving part of this picture until 2026.
+Qualcomm's product briefs for the Snapdragon 8 Elite Gen 5 and Gen 6 state the same
+5,300 MHz memory clock, so on LPDDR5X the ceiling on decode speed did not move in a
+generation. Phones that pair LPDDR6 with the 2026 flagships (both Snapdragon Gen 6 parts and the Dimensity 9600 Pro accept it) and the
+A20 Pro, for which Apple states 50% more bandwidth than the A19 Pro, are the first real step
+up. A chip with high TOPS but low bandwidth will disappoint on LLM
 decode; a chip with modest TOPS but good bandwidth and enough RAM will do well.
 
 ## Compiler and runtime stacks compared
@@ -555,12 +560,14 @@ sections:
 
 | Stack | Owner | Portability | Quantization support | Best for |
 |---|---|---|---|---|
-| TensorRT / TensorRT-LLM | NVIDIA | NVIDIA only | INT8/INT4/FP8/FP4, strong | NVIDIA GPU/Jetson, max performance |
-| Core ML (+ Core ML Tools) | Apple | Apple only | INT8/INT4 palettization, per-block | Apple devices |
+| TensorRT / TensorRT-LLM / TensorRT Edge-LLM | NVIDIA | NVIDIA only | INT8/INT4/FP8/NVFP4, strong | NVIDIA GPU/Jetson, max performance |
+| Core AI (+ coreai-opt) | Apple | Apple only | INT4/INT8/FP4/FP8 weights, palettization, PTQ and QAT | Generative models on iOS/macOS 27+ |
+| Core ML (+ Core ML Tools) | Apple | Apple only | INT8/INT4 palettization, per-block | Classic on-device models |
 | QNN / AI Engine Direct (+AIMET) | Qualcomm | Qualcomm only | INT4/INT8/INT16/FP8 | Snapdragon NPU, max performance |
-| LiteRT (TFLite) | Google | Cross-vendor (delegates) | INT8-centric, growing INT4 | Mobile, broad reach |
+| LiteRT / LiteRT-LM | Google | Cross-vendor (delegates) | INT8, INT4, mixed 2/4/8-bit (Gemma 4) | Mobile, broad reach |
 | OpenVINO (+ NNCF) | Intel | Intel-centric, some cross | INT8/INT4/FP8 | Intel CPU/GPU/NPU |
 | ONNX Runtime | Microsoft/community | Cross-vendor (EPs) | QDQ/QOperator INT8/INT4 | Portable exchange + serving |
+| MAX / Mojo (Modular) | Qualcomm (since July 2026) | Cross-vendor | Multi-backend kernels | Heterogeneous serving, watch for NPU support |
 | Apache TVM | Community | Cross-vendor (BYOC) | Flexible, autotuned | Research, custom targets |
 | ExecuTorch | Meta/PyTorch | Cross-vendor | PyTorch-native quant flows | PyTorch edge deployment |
 | MLX | Apple | Apple silicon | Native low-bit, LLM-focused | On-device LLM on Apple |

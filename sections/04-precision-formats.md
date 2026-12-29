@@ -81,12 +81,8 @@ The format map plots each format's dynamic range (how many orders of magnitude o
 value it can represent, horizontal) against its precision (effective mantissa bits,
 vertical), with bubble size proportional to total bit width. The structure is
 revealing. The **integer formats** (blue) sit at low dynamic range but high
-uniform-precision-for-their-bits — INT8 gives a full 8 bits of uniform resolution
-but only ~2.4 orders of magnitude of range (set by its scale). The **floating-point
-formats** (red) trade precision for range: FP8-E5M2 reaches ~9.5 orders of magnitude
-but with only 2 mantissa bits, while FP8-E4M3 keeps 3 mantissa bits at ~5.7 orders.
-**BF16** is the extreme range choice (8 exponent bits give it the same ~38-order
-range as FP32) at the cost of only 7 mantissa bits — which is exactly why it won for
+uniform-precision-for-their-bits — INT8 gives a full 8 bits of uniform resolution but only ~2.1 orders of magnitude between its smallest and largest step. The **floating-point
+formats** (red) trade precision for range: FP8-E5M2 reaches ~9.6 orders of magnitude but with only 2 mantissa bits, while FP8-E4M3 keeps 3 mantissa bits at ~5.4 orders. **BF16** is the extreme range choice (8 exponent bits, the same as FP32, span about 78 orders of magnitude from its smallest subnormal to its maximum) at the cost of only 7 mantissa bits — which is exactly why it won for
 training, where gradient dynamic range matters more than mantissa precision. **NF4**
 (green) sits apart: a non-uniform 4-bit format that gets better *effective* precision
 than uniform INT4 by placing its levels where the data is dense.
@@ -131,24 +127,46 @@ in most flagship mobile NPUs (Qualcomm since Snapdragon 8 Gen 2, and others),
 NVIDIA tensor cores, and Intel/AMD accelerators. For *activation* quantization, INT4
 (W4A4) is much harder and remains research-stage (Section 05).
 
-### INT2 and ternary — the frontier
+### INT2 and ternary — in production where training allows it
 
-INT2 (4 levels) and ternary ({−1, 0, +1}, ≈1.58 bits) are the aggressive frontier.
-Post-training INT2 of a normally-trained model generally collapses accuracy unless
-paired with sophisticated methods (QuIP#, AQLM codebooks) that approach the
-information-theoretic limit — and even then the decoding kernels are complex.
-Ternary's success story is different: **quantization-native training** (BitNet
-b1.58) trains the model with ternary weights from scratch, and such models match
-full-precision quality because the weights are *learned* to be ternary rather than
-forced. INT2 arrived in shipping silicon with the Snapdragon 8 Elite Gen 5 (2025)
-⚠️ — hardware provisioning ahead of broad software use.
+INT2 (4 levels) and ternary ({−1, 0, +1}, ≈1.58 bits) behave very differently depending
+on *when* the quantization happens.
+
+**After training**, INT2 generally collapses accuracy unless paired with sophisticated
+methods. In the [QuIP# paper](https://arxiv.org/pdf/2402.04396), OmniQuant at 2 bits takes
+Llama-2-13B from a WikiText-2 perplexity of 4.88 to 17.2, which is unusable; QuIP# reaches
+5.74 on the same test, which is usable but visibly worse.
+
+**During training**, 2-bit weights work well enough to ship. Apple's on-device model uses
+2-bit weights from quantization-aware training
+([2025 technical update](https://machinelearning.apple.com/research/apple-foundation-models-2025-updates)),
+and Google's Gemma 4 mobile format mixes INT2 and INT4 weights per channel
+([Gemma 4 report](https://arxiv.org/pdf/2607.02770)). Neither is uniformly 2-bit. Apple
+keeps embeddings at 4 bits and the KV cache at 8; Google puts 2-bit weights in the parts of
+the network that generate tokens and keeps the
+["core reasoning layers at higher precision"](https://blog.google/innovation-and-ai/technology/developers-tools/quantization-aware-training-gemma-4/).
+
+**Ternary** has two routes. BitNet b1.58 trains ternary weights from scratch, and the largest
+public model from Microsoft is still 2.4B parameters. PrismML's Bonsai models convert existing
+networks instead: [Ternary Bonsai 2 27B](https://prismml.com/news/bonsai-2-27b) stores
+{−1, 0, +1} weights with an FP16 scale per group, 1.76 effective bits per weight, and
+reports 98.2% of the original's average benchmark score ⚠️ (vendor-measured, method
+unpublished).
+
+Hardware now exists on both sides. Qualcomm lists INT2 from the Snapdragon 8 Elite Gen 5
+(2025) onward, MediaTek's NPU 990 (2025) processes BitNet 1.58-bit models, and the Snapdragon
+X2 laptop NPU can
+[dequantize INT2 weights in its matrix engine](https://chipsandcheese.com/p/qualcomms-snapdragon-x2-elite).
 
 ### Binary — the extreme
 
 1-bit binary weights (and, in BNN/XNOR-Net, binary activations) are the theoretical
-floor. They enable replacing multiplies with XNOR+popcount for enormous energy
-savings, but the accuracy gap on non-trivial tasks has kept them research-only for a
-decade. Binary remains interesting for ultra-low-power always-on tinyML sensing
+floor. Networks that binarize *both* can replace multiplies with XNOR+popcount for enormous
+energy savings, but the accuracy gap on non-trivial tasks has kept them research-only for a
+decade. Weight-only 1-bit LLMs are newer: PrismML's 1-bit Bonsai 27B scored 76.11 on the
+company's own 15-benchmark average against 80.49 for its ternary sibling
+([Decrypt, July 2026](https://decrypt.co/373578/meet-bonsai-first-27b-ai-model-fits-phone)) ⚠️.
+Binary also remains interesting for ultra-low-power always-on tinyML sensing
 (keyword spotting, wake-word, simple vision) where the task is easy enough to
 tolerate the accuracy loss and the energy budget is measured in microjoules.
 
@@ -157,8 +175,8 @@ tolerate the accuracy loss and the energy budget is measured in microjoules.
 | INT16 | 65,536 | per-tensor/channel | 🟢 | Sensitive layers, accumulation, audio |
 | INT8 | 256 | per-channel | 🟢 | Universal baseline (vision, W8A8) |
 | INT4 | 16 | per-group (g=128/64) | 🟢 (weight-only) | On-device LLM weights |
-| INT2 | 4 | per-group + codebook | 🟡 silicon / 🔴 general SW | Frontier; needs advanced methods |
-| Ternary (1.58b) | 3 | per-tensor (native-trained) | 🔴 research | Quantization-native (BitNet) |
+| INT2 | 4 | per-channel (QAT) or codebook (PTQ) | 🟢 with QAT / 🟡 post-training | First-party on-device LLMs |
+| Ternary (1.58b) | 3 | per-group scale (128) or per-tensor | 🟡 open weights, one phone NPU | Bonsai, BitNet b1.58 |
 | Binary (1b) | 2 | per-filter scale | 🔴 research | tinyML always-on sensing |
 
 ## Floating-point formats in detail
@@ -182,13 +200,16 @@ FP8 comes in two OCP-standardized variants: **E4M3** (1/4/3, range to ±448, bet
 precision) and **E5M2** (1/5/2, wider range ~±57,344, less precision). The convention
 is E4M3 for forward-pass activations and weights (precision matters) and E5M2 for
 gradients (range matters). FP8 is production in the data center (NVIDIA Hopper/
-Blackwell, and others) and is arriving on flagship mobile NPUs (Snapdragon 8 Elite
-Gen 5 lists FP8). FP8's advantage over INT8 is graceful outlier handling — the
+Blackwell, and others) and has spread to edge silicon over 2025–26: MediaTek since the
+[Dimensity 9400+](https://www.mediatek.com/press-room/mediatek-enhances-flagship-ai-performance-with-dimensity-9400-mobile-platform)
+(April 2025), Qualcomm since the Snapdragon 8 Elite Gen 5, Intel's NPU 5 (Panther Lake,
+January 2026), and Apple's
+[A20 Pro Neural Engine](https://www.techspot.com/news/113799-apple-2nm-a20-pro-can-sustain-twice-performance.html)
+(September 2026). FP8's advantage over INT8 is graceful outlier handling — the
 exponent absorbs large values that would force an INT8 scale to coarsen — which makes
 FP8 attractive for *activation* quantization of transformers where INT8 struggles.
 Its disadvantage is more complex hardware and, at 3 mantissa bits (E4M3), less
-precision than INT8's uniform 8 for range-limited data. FP8 is the format most likely
-to become a second edge baseline alongside INT8.
+precision than INT8's uniform 8 for range-limited data. FP8 is now the second edge baseline alongside INT8 on new flagship designs; older and mid-range parts still offer only INT8.
 
 ### FP6, FP4, and the sub-8-bit floats
 
@@ -197,21 +218,24 @@ Below 8 bits, floating point continues: **FP6** (e.g. E3M2) and **FP4** (E2M1, 1
 only *sixteen* representable values — the same count as INT4 — but distributed with
 floating-point (roughly logarithmic) spacing rather than uniformly, which better
 matches weight distributions and handles outliers, at the cost of only 1 mantissa
-bit. FP4 is the frontier format: NVIDIA Blackwell (2024–2025) brought native FP4
-tensor cores and demonstrated FP4 *training*, and the newest mobile NPUs are
-beginning to list FP4 support ⚠️. The open question, as with INT2, is software
-maturity — the hardware exists ahead of accuracy-preserving FP4 quantization
-toolchains.
+bit. FP4 moved from frontier to production in the data center quickly: NVIDIA Blackwell (2024–2025) brought native FP4
+tensor cores and FP4 *training* followed: [Nemotron 3 Super](https://arxiv.org/abs/2604.12374) was
+pre-trained in NVFP4 on 25 trillion tokens. At the edge, NVIDIA's
+[Jetson Thor](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/thor/docs/jetson-thor-series-modules-datasheet_ds-11945-001.pdf)
+runs FP4 natively. As of December 2026 none of the Qualcomm, MediaTek, Samsung or Google
+phone documentation we checked lists FP4 compute. Apple's
+[Core AI tools](https://developer.apple.com/videos/play/wwdc2026/325/) accept FP4 as a
+*weight-compression* format, which is not the same as FP4 arithmetic in the NPU.
 
 | Float format | Bits (S/E/M) | Approx range | Maturity | Primary use |
 |---|---|---|---|---|
 | FP32 | 1/8/23 | ±3.4e38 | 🟢 | Reference / legacy training |
 | BF16 | 1/8/7 | ±3.4e38 | 🟢 | Training default; wide-range |
 | FP16 | 1/5/10 | ±65,504 | 🟢 | Inference activations (A16) |
-| FP8 E4M3 | 1/4/3 | ±448 | 🟢 DC / 🟡 edge | Fwd activations/weights |
+| FP8 E4M3 | 1/4/3 | ±448 | 🟢 DC and 2025–26 flagships | Fwd activations/weights |
 | FP8 E5M2 | 1/5/2 | ±57,344 | 🟢 DC / 🟡 edge | Gradients; wide-range activations |
 | FP6 E3M2 | 1/3/2 | ±28 | 🟡 | Emerging middle ground |
-| FP4 E2M1 | 1/2/1 | ±6 | 🟡 DC / 🔴 edge SW | Frontier; Blackwell + new NPUs |
+| FP4 E2M1 | 1/2/1 | ±6 | 🟢 DC, Jetson Thor / 🔴 phones | Native MoE checkpoints, NVFP4 serving and pre-training |
 
 ## Block floating point and the microscaling (MX) formats
 
@@ -244,8 +268,18 @@ Why this matters:
 - **It has broad industry backing.** The MX formats were standardized (2023–2024) by
   a consortium including AMD, Arm, Intel, Meta, Microsoft, NVIDIA, and Qualcomm —
   unusual cross-vendor agreement that signals MX is the likely convergence point for
-  sub-8-bit hardware numerics. NVIDIA Blackwell implements MX (and a variant,
-  NVFP4); mobile vendors are expected to follow.
+  sub-8-bit hardware numerics. NVIDIA Blackwell implements MX, and Huawei's Ascend 950 series
+  [supports MXFP8 and MXFP4](https://www.huawei.com/en/news/2025/9/hc-xu-keynote-speech)
+  alongside its own HiF8.
+
+The specification is still being maintained:
+[version 1.1.0](https://www.opencompute.org/wp-content/uploads/2026/10/OCP_MicroXcaling_Spec_v1.1.0.pdf)
+is dated October 2026. The main rival is **NVFP4**, which is not an OCP format. It uses the
+same E2M1 elements but groups them in blocks of 16 instead of 32, scales each block with an
+FP8 (E4M3) value instead of a bare power of two, and adds one higher-precision scale per
+tensor. The finer block and the scale's mantissa bits reduce error at the cost of about half
+a bit of overhead per weight. Published models have split between the two: gpt-oss uses MXFP4,
+while NVIDIA's Nemotron 3 uses NVFP4.
 
 Block floating point is not new — DSPs have used it for decades, and it appeared in
 various AI accelerators — but the OCP standardization and its adoption by the major
@@ -255,9 +289,10 @@ quantization technique and its numeric-format evolution have merged.
 | MX format | Element type | Block | Shared scale | Effective bits/elem | Status |
 |---|---|---|---|---|---|
 | MXINT8 | INT8 | 32 | E8M0 | ~8.25 | 🟡 emerging |
-| MXFP8 | FP8 (E4M3/E5M2) | 32 | E8M0 | ~8.25 | 🟡→🟢 (Blackwell) |
+| MXFP8 | FP8 (E4M3/E5M2) | 32 | E8M0 | ~8.25 | 🟢 (Blackwell, Ascend 950) |
 | MXFP6 | FP6 | 32 | E8M0 | ~6.25 | 🟡 |
-| MXFP4 | FP4 (E2M1) | 32 | E8M0 | ~4.25 | 🟡 (Blackwell / NVFP4) |
+| MXFP4 | FP4 (E2M1) | 32 | E8M0 | ~4.25 | 🟢 (Blackwell, Ascend 950, AMD RDNA4 via vLLM) |
+| NVFP4 (not OCP) | FP4 (E2M1) | 16 | FP8 E4M3 + tensor scale | ~4.5 | 🟢 (NVIDIA only) |
 
 ## Non-uniform and companded formats
 
@@ -290,15 +325,13 @@ kernel-limited.
 
 ![Accuracy degradation by bit-width across model classes](../assets/charts/04_accuracy_by_bitwidth.png)
 
-The chart shows how quality degrades as bit-width falls, for three model classes
-(illustrative, reflecting typical behavior; the LLM curve is weight-only per-group,
+The chart shows how quality degrades as bit-width falls when quantization is applied *after* training, for three model classes (illustrative values, not measurements; the LLM curve is weight-only per-group,
 which is why 4-bit is strong, while the CNN curve is weight+activation). Three
 observations. First, **all classes are near-lossless at 8 and 6 bits** — the green
 safe zone. Second, **at 4 bits the classes diverge**: weight-only LLM quantization
 holds up well (~97% retention), CNN weight+activation quantization degrades more
 (~96% but with more variance), and diffusion models — which compound error over dozens
-of denoising steps — degrade sharply (~88%). Third, **below 4 bits every class falls
-off a cliff**, with diffusion the most fragile and LLMs (with advanced methods) the
+of denoising steps — degrade sharply (~88%). Third, **below 4 bits every class falls off a cliff** under post-training quantization (quantization-aware training changes this, as described above), with diffusion the most fragile and LLMs (with advanced methods) the
 most resilient. The per-class differences are exactly the sensitivity story of
 Section 03: diffusion's iterative compounding and CNNs' activation quantization make
 them harder than weight-only LLM compression at the same nominal bits.
@@ -329,7 +362,8 @@ Synthesizing the above into practical guidance:
 | On-device LLM decode, memory-bound | W4A16 INT4 per-group (or NF4) | 4× weight memory cut = 4× token rate |
 | LLM prefill / compute-bound phase | FP8 or W8A8 | Compute speedup; FP8 handles activation outliers |
 | Transformer activation quantization | FP8 E4M3 or SmoothQuant+INT8 | Outlier-robust range |
-| Sub-4-bit LLM weights | MXFP4 / codebook (QuIP#/AQLM) | Best accuracy-per-bit at the frontier |
+| Sub-4-bit LLM weights, you own training | INT2/INT4 mix with QAT | Proven in Apple and Gemma 4 models |
+| Sub-4-bit LLM weights, checkpoint only | Codebook (QuIP#/AQLM), ≥3 bits if possible | Best post-training accuracy per bit |
 | Always-on tinyML sensing | INT8, INT4, or binary | Extreme energy budget; easy tasks |
 | Diffusion on edge | INT8 (W8A8), sub-8-bit research | Iterative error compounding limits aggression |
 | Low-precision training | BF16 → FP8 → FP4 (with stochastic rounding) | Gradient range preservation |
@@ -347,17 +381,19 @@ generally one generation ahead).
 | INT4 (weight-only) | Flagship + many mid-range | Strong (GGUF/GPTQ/AWQ) | 🟢 production |
 | FP16 | Universal | Universal | 🟢 production |
 | BF16 | Wide | Good | 🟢 production (mostly training) |
-| FP8 | Flagship 2025 NPUs | Emerging | 🟡 emerging |
-| INT2 | Newest flagship only | Sparse | 🟡 silicon ahead of SW |
-| FP4 / MXFP4 | Newest flagship / DC | Immature | 🟡 frontier |
+| FP8 | 2025–26 flagship phones, Intel NPU 5, Jetson | Good on GPUs; NPU tools improving | 🟢 on new flagships |
+| INT2 | Qualcomm 2025+ | LiteRT-LM (Gemma 4), Apple's own stack | 🟢 first-party / 🟡 general |
+| FP4 / MXFP4 / NVFP4 | Jetson Thor; no phone NPU | TensorRT Edge-LLM, vLLM | 🟢 Jetson / 🔴 phones |
 | NF4 | Runs on any (SW format) | Strong (bitsandbytes) | 🟢 (as SW format) |
-| Ternary/binary | Rare native support | Research | 🔴 research |
+| Ternary/binary | MediaTek NPU 990 (BitNet) | MLX and llama.cpp builds of Bonsai; bitnet.cpp | 🟡 early |
 
-The consistent pattern — hardware support preceding software maturity by one or more
-product cycles for every sub-8-bit format — is the single most important thing to
-understand about the format landscape, and it is why every FP4/INT2 claim in this
-database carries a confidence flag until independent low-bit accuracy benchmarks
-appear.
+Hardware support has usually preceded software maturity by one or more product cycles,
+and for most developers that is still true of INT2 on phone NPUs. The exceptions are
+instructive: Apple shipped 2-bit weights with no public statement of INT2 hardware support at
+all, because its weight decoder and its model were designed together. A format column tells
+you what a chip can execute, not what its owner has already shipped. Vendor accuracy claims
+for 2-bit and ternary models still carry a confidence flag here, because independent
+evaluations remain scarce.
 
 ## The anatomy of a floating-point format
 
@@ -558,7 +594,8 @@ therefore high-leverage, but the KV cache quantizes differently from weights:
   subsequent token's attention to token 5, so KV-cache quantization error accumulates
   over the whole generation, making the cache more sensitive than a one-shot weight
   quantization at the same bit-width.
-- **The practical formats** are INT8 (near-lossless, ~2× cache reduction), INT4 (good
+- **The practical formats** are INT8 (near-lossless, ~2× cache reduction; the choice in both
+  Apple's on-device model and the Gemma 4 reference configuration), INT4 (good
   with per-channel/per-token handling, ~4×), and 2-bit (aggressive, needs careful
   outlier handling as in KIVI/KVQuant). FP8 is also used where the hardware supports
   it, for its outlier robustness. Some runtimes keep a small window of recent tokens
@@ -636,10 +673,11 @@ the starting point of the analysis, not the end of it.
 Numeric formats divide into uniform integer types (cheap hardware, uniform
 resolution, range-limited) and floating-point types (range-adaptive, outlier-robust,
 more complex), with non-uniform (NF4, codebook) and block-floating-point (MX)
-families bridging them. INT8 and weight-only INT4 are the production baselines; FP8
-is the emerging second baseline; FP4/MXFP4 and INT2 are the hardware-ahead-of-software
-frontier; and the microscaling standard is the likely convergence point because it
-merges per-group quantization with a hardware-native format. The choice of format is
+families bridging them. INT8 and weight-only INT4 are the production baselines; FP8 is the second baseline on new
+flagship silicon; FP4 is in production on NVIDIA hardware and absent from phone NPUs; 2-bit
+weights are in production where the model was trained for them; and microscaling-style
+formats (MXFP4, NVFP4) are the likely convergence point below 8 bits because they merge
+per-group quantization with a hardware-native format. The choice of format is
 increasingly made *by the target silicon*, which constrains the techniques of Section
 03 — and the LLM-specific methods of Section 05, which we turn to next, are largely
 about extracting maximum accuracy from these formats at 4 bits and below. The single

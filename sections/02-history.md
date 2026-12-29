@@ -21,19 +21,20 @@ machinery that still underpins production tooling. The **LLM-quantization era**
 (2022–2023) confronted a new problem — models too large to fit in memory at
 FP16 — and produced the weight-only 4-bit methods (GPTQ, AWQ) and distribution
 formats (GGUF) that now define on-device generative AI. The **sub-4-bit / low-FP
-era** (2024–2026) is pushing below 4 bits with rotation methods, learned
-codebooks, and quantization-native architectures, while low-bit floating-point
+era** (2024–2026) moved below 4 bits through quantization-aware training by model owners, with rotation methods, learned codebooks, and quantization-native architectures alongside, while low-bit floating-point
 formats (FP8, FP4, microscaling) move the frontier in a parallel direction.
 
 ![Descending bit-width: production floor vs. research frontier over time](../assets/charts/02_bitwidth_over_time.png)
 
 The second chart captures the single most important dynamic: the *gap* between
 what research demonstrates and what production actually ships. Binary weights were
-demonstrated in 2016 but never became a general production floor; INT8 became the
-vision floor around 2018 and stayed there for years; 4-bit became the on-device
-LLM floor in 2023. The research frontier consistently runs several bits ahead of
-the production floor, and the lag is measured in years — a pattern that recurs
-today with FP4 and 2-bit schemes.
+demonstrated in 2016 but never became a general production floor; INT8 became the vision floor around 2018 and has stayed there. For LLMs the chart
+separates two lines that used to be one: the precision at which people routinely
+quantize *other people's* models (4 bits since 2023), and the lowest weight precision a
+model owner has shipped in its own product (an average of
+[3.7 bits](https://machinelearning.apple.com/research/introducing-apple-foundation-models)
+in Apple's 2024 on-device model, then 2 bits in 2025). Binary weights were demonstrated in
+2015, so that last step took a decade.
 
 ## Prehistory: fixed-point DSP and the pre-2015 baseline
 
@@ -376,29 +377,63 @@ NVIDIA, and Qualcomm, define block floating-point types where a small block of
 low-precision elements (e.g., 32 FP4 values) shares a common scale. This is
 essentially per-group quantization standardized into a hardware numeric format.
 **NVIDIA Blackwell** (2024–2025) brought native FP4 (NVFP4/MXFP4) tensor cores to
-the data center, and demonstrated FP4 *training*, not just inference. On the edge,
-the newest mobile NPUs began advertising FP8 and, in some cases, FP4 support. The
+the data center, and demonstrated FP4 *training*, not just inference. On the edge, flagship mobile NPUs added FP8 in 2025 and 2026; FP4 arithmetic reached NVIDIA's Jetson Thor but no phone. The
 microscaling approach is significant because it *bakes the per-group scale into the
 hardware format*, closing the gap between the algorithm's needs and the silicon's
 capabilities — the co-design theme of the whole field.
 
 ### Silicon catches up: INT2 in shipping phones (2025)
 
-By 2025, the hardware caught up to the low-bit research: Qualcomm's Snapdragon 8
-Elite Gen 5 (September 2025) shipped a Hexagon NPU with native **INT2, INT4, INT8,
-INT16, FP8, and FP16** support ⚠️ (vendor spec; independent low-bit accuracy
-benchmarks limited). The presence of INT2 in a mass-market phone SoC — whether or
-not developers widely use it yet — signals that vendors now expect sub-4-bit
-schemes to matter, and are provisioning silicon ahead of the software.
+By 2025, the hardware caught up to the low-bit research. Qualcomm's
+[Snapdragon 8 Elite Gen 5](https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/Snapdragon-8-Elite-Gen-5-product-brief.pdf)
+(September 2025) lists **INT2, INT4, INT8, INT16, FP8, and FP16** for its Hexagon NPU, and
+the same month MediaTek's
+[Dimensity 9500](https://www.prnewswire.com/news-releases/mediatek-dimensity-9500-unleashes-best-in-class-performance-ai-experiences-and-power-efficiency-for-the-next-generation-of-mobile-devices-302562586.html)
+introduced BitNet 1.58-bit processing in its NPU 990 ⚠️ (vendor specs; independent low-bit
+accuracy benchmarks are scarce).
+
+### First-party low-bit models: the 2025–2026 turn
+
+The more important event was on the model side, and the July 2026 edition of this section
+missed it. In June 2025 Apple disclosed that its roughly 3-billion-parameter on-device
+model is compressed to **2 bits per weight with quantization-aware training**, with a
+4-bit embedding table and an 8-bit KV cache. Apple reported small shifts in both
+directions: a 4.6% regression on MGSM and a 1.5% improvement on MMLU
+([Apple, 2025](https://machinelearning.apple.com/research/apple-foundation-models-2025-updates)).
+That model went to every device that runs Apple Intelligence.
+
+A run of other labs then began shipping models that had been quantized during training:
+
+- **OpenAI gpt-oss** (August 2025) was
+  [post-trained with MXFP4 weights](https://huggingface.co/openai/gpt-oss-120b) in its
+  mixture-of-experts layers, so the 120B model fits one 80 GB GPU.
+- **Moonshot Kimi K2 Thinking** (November 2025) is a
+  [native INT4 model](https://huggingface.co/moonshotai/Kimi-K2-Thinking), with QAT applied
+  in post-training.
+- **DeepSeek-V4** (2026) stores its
+  [expert weights in FP4 and most other weights in FP8](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro).
+- **Google Gemma 4 QAT** (June 2026) added a phone-oriented format that the
+  [technical report](https://arxiv.org/pdf/2607.02770) describes as per-channel weights in a
+  mix of INT2 and INT4 with INT8 activations. The E2B model's text weights drop from 4.6 GB
+  to 0.8 GB.
+- **PrismML Bonsai** (2026), a Caltech spin-out, released 1-bit and ternary conversions of
+  existing open models. Its September
+  [Ternary Bonsai 2 27B](https://prismml.com/news/bonsai-2-27b) occupies 5.9 GB and, by the
+  company's own 20-benchmark average, keeps 98.2% of the original's score ⚠️. The conversion
+  method is not published.
+
+Training itself also moved to 4 bits. NVIDIA pre-trained
+[Nemotron 3 Super](https://arxiv.org/abs/2604.12374) in NVFP4 on 25 trillion tokens and
+repeated the recipe at 550B parameters with
+[Nemotron 3 Ultra](https://arxiv.org/pdf/2606.15007).
 
 **Adoption outcome for Era 4 (in progress):** mixed and evolving. KV-cache
-quantization and FP8 are moving decisively into production. Weight-only 4-bit
-remains the workhorse. Sub-4-bit integer (2-bit via QuIP#/AQLM) is
-demonstrated and available in tooling but not yet a general default — the accuracy
-is close but the decoding kernels are complex and the last accuracy points matter
-for hard tasks. Quantization-native training (BitNet) is promising but unproven at
-frontier scale. FP4 hardware exists ahead of mature FP4 software. The era's verdict
-is still being written.
+quantization and FP8 are moving decisively into production. Weight-only 4-bit remains the workhorse for post-training quantization, and 2-bit
+post-training methods (QuIP#/AQLM) are still not a general default: the accuracy is close,
+but the last points matter for hard tasks. What changed is that 2-bit *trained* models now
+ship from Apple and Google, and FP4 is a native distribution and pre-training format.
+From-scratch ternary training (BitNet) still has no frontier-scale public model; the largest
+that Microsoft has released remains the 2.4B-parameter BitNet b1.58 2B4T.
 
 ## The technique lineage
 
@@ -441,7 +476,7 @@ taxonomy. "Adoption" here means production reality, not citation count.
 | 2016 | XNOR-Net / BNN | Binary weights+activations, per-filter scale | 🔴 research; scaling idea → per-channel |
 | 2016 | Ternary Weight Networks | {−1,0,+1} weights | 🔴 research then; revived by BitNet (2024) |
 | 2016 | DoReFa-Net | Arbitrary low-bit W/A/gradients | 🔴 research; seeded mixed precision |
-| 2016 | Deep Compression | Prune + codebook quant + Huffman pipeline | 🟡 influential; codebook idea → AQLM/QuIP# |
+| 2015–16 | Deep Compression | Prune + codebook quant + Huffman pipeline | 🟡 influential; codebook idea → AQLM/QuIP# |
 | 2018 | Integer-only INT8 (Jacob et al.) | HW-friendly affine INT8 scheme | 🟢 the production INT8 standard |
 | 2017 | TensorRT INT8 + KL calibration | GPU INT8 engine + entropy calibration | 🟢 production; template for inference engines |
 | 2018 | TFLite INT8 PTQ/QAT | INT8 for mass mobile developers | 🟢 production baseline for mobile |
@@ -467,7 +502,13 @@ taxonomy. "Adoption" here means production reality, not citation count.
 | 2024 | HQQ | Fast calibration-free quantization | 🟡 popular in HF ecosystem |
 | 2024 | KIVI / KVQuant | 2–4-bit KV-cache quantization | 🟢 moving to production default |
 | 2024 | MXFP microscaling | Block FP formats (FP8/6/4) as HW numerics | 🟡→🟢 hardware arriving |
-| 2025 | FP4 training (Blackwell) | Native FP4 tensor cores + FP4 training | 🟡 data center; edge emerging |
+| 2025 | FP4 tensor cores (Blackwell) | Native FP4/NVFP4 compute | 🟢 data center and Jetson Thor |
+| 2025 | Apple 2-bit QAT on-device model | 2-bpw weights, 4-bit embeddings, 8-bit KV cache | 🟢 shipped in Apple Intelligence |
+| 2025 | gpt-oss MXFP4; Kimi K2 Thinking INT4 | Open models released natively at 4 bits | 🟢 widely served |
+| 2025 | TurboQuant | Data-oblivious rotation + scalar quantization near the distortion limit | 🟡 KV-cache back ends in vLLM; community ports |
+| 2026 | Nemotron 3 Super / Ultra | Pre-training in NVFP4 (25T / 20T tokens) | 🟢 NVIDIA first-party; no independent replication found |
+| 2026 | Gemma 4 mobile QAT | Mixed INT2/INT4 weights, INT8 static activations | 🟢 open weights; LiteRT-LM |
+| 2026 | PrismML Bonsai | 1-bit and ternary conversion of open models up to 27B | 🟡 open weights, unpublished method |
 
 ## Case studies: how landmark models actually got quantized
 
@@ -560,6 +601,10 @@ cycles are long and being late is costlier than being early.
 | 2022–23 | Snapdragon 8 Gen 2 Hexagon | INT4 | INT4 in mass-market mobile |
 | 2024–25 | NVIDIA Blackwell | FP4 / MXFP4 | FP4 inference + training |
 | 2025 | Snapdragon 8 Elite Gen 5 | INT2 + FP8 | Sub-4-bit + low-FP on phones |
+| 2025 | Dimensity 9500 (NPU 990) | BitNet 1.58-bit | First phone NPU marketed for ternary LLMs |
+| 2025 | NVIDIA Jetson Thor | FP4 (up to 2,070 sparse TFLOPS) | FP4 reaches an edge module |
+| 2026 | Intel NPU 5 (Panther Lake) | FP8 | FP8 on a PC NPU |
+| 2026 | Apple A20 Pro | FP8 on the Neural Engine and GPU accelerators | Apple's first public ANE FP8 statement |
 
 ## The tooling and ecosystem evolution
 
@@ -586,6 +631,14 @@ kernels (GPTQ, AWQ, FP8, later 4-bit KV cache) for high-throughput inference, an
 consumer-grade experience. Meta's **ExecuTorch** and Apple's **MLX** extended the
 on-device story. The frontier methods (QuIP#, AQLM, HQQ) shipped as research
 repositories that were then absorbed into the Hugging Face stack.
+
+The packages have turned over since. AutoAWQ was
+[officially deprecated](https://pypi.org/project/autoawq/) in May 2025 and AutoGPTQ has had no
+release since March 2024; [GPTQModel](https://pypi.org/project/gptqmodel/) and
+[LLM Compressor](https://pypi.org/project/llmcompressor/) now cover both methods and are
+released every few weeks. The llama.cpp team
+[joined Hugging Face](https://simonwillison.net/2026/Feb/20/ggmlai-joins-hugging-face/) in
+February 2026.
 
 Two structural observations about this ecosystem matter. First, **the distribution
 format became a battleground**: GGUF (llama.cpp) for local/CPU, safetensors +
@@ -681,8 +734,7 @@ handful of methods (GPTQ, AWQ, GGUF) became universal standards without any
 standards body declaring them so. The contrast with the FP4/microscaling frontier —
 which is being driven top-down by hardware vendors and the OCP standards process —
 is instructive: hardware-defined formats necessarily move at silicon speed and
-standards-committee speed, which is why the FP4 software ecosystem lags its hardware
-in a way the 4-bit integer ecosystem never did.
+standards-committee speed, which is why the FP4 software ecosystem lagged its hardware until 2025–26 in a way the 4-bit integer ecosystem never did.
 
 The open-source dynamic also explains a persistent measurement problem the field
 still wrestles with: because anyone can publish a quantization of any model, the
@@ -703,8 +755,7 @@ triumphed (differently) in 2024; codebooks were a 2016 curiosity and a 2024 SOTA
 technique. The field mines its own history. Second, **the production floor lags the
 research frontier by years, and the lag is set by hardware and tooling, not by the
 algorithm** — INT8 waited for silicon and compilers; 4-bit LLMs waited for GPTQ's
-efficiency and llama.cpp's kernels; sub-4-bit waits now on kernel and accuracy
-maturity. Third, and most importantly, **the problem has migrated from algorithm to
+efficiency and llama.cpp's kernels; post-training sub-4-bit waits now on kernel and accuracy maturity, while owners with a training pipeline have already gone there. Third, and most importantly, **the problem has migrated from algorithm to
 co-design**: the highest-leverage recent advances (microscaling formats, rotation
 methods fused into layers, quantization-native training, KV-cache quantization) are
 those that align the algorithm with what hardware can natively execute. The next

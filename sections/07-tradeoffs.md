@@ -22,9 +22,7 @@ quantization requires validation rather than blind application.
 
 ![Energy per inference and accuracy by quantization level](../assets/charts/07_energy_efficiency.png)
 
-The chart captures the bargain's shape (illustrative). Energy per inference falls steadily
-with bit-width — INT8 saves ~45%, INT4 ~68%, INT2 ~80% versus FP16 — while accuracy
-retention (red) holds near 100% through INT4 and then collapses below it. The visual gap
+The chart captures the bargain's shape for post-training quantization; its values are illustrative and were not measured. Energy per inference falls steadily with bit-width while accuracy retention (red) holds near 100% through INT4 and then collapses below it. Training for low precision moves that cliff to the right. The visual gap
 between the smoothly-declining energy bars and the cliff-edged accuracy line *is* the
 tradeoff: you want to move right (less energy) until just before the accuracy line falls
 off, and where that cliff sits depends on the model and task.
@@ -198,9 +196,11 @@ must specifically target.
 | INT8 (W8A8) | ~2× | Very low | Low (PTQ) | Default for vision/audio; safe everywhere |
 | W4A16 (weight-only) | ~4× memory/decode | Low (LLMs) | Low–medium (PTQ + calib) | On-device LLM default |
 | W8A8 + SmoothQuant/FP8 | ~2× compute | Low | Medium (calibration) | Compute-bound serving |
-| W4A4 | ~4× mem + compute | Medium–high | High (rotation methods) | Research frontier; both wins |
+| W4A4 integer | ~4× mem + compute | Medium–high | High (rotation methods) | Research |
+| NVFP4 / MXFP4 (weights and activations) | ~4× mem + compute | Low–medium | Medium (vendor tooling) | Blackwell GPUs and Jetson Thor |
 | 3-bit | ~5× | Medium–high | Medium–high | Memory-forced; validate hard |
-| 2-bit | ~8× | High | High (codebook/QAT) | Only when memory forces it |
+| 2-bit, post-training | ~8× | High | High (codebook methods) | Only when memory forces it |
+| 2-bit, trained by the model's owner | ~6–8× | Low–medium | Very high for the owner, none for the user | When such a checkpoint exists (Apple, Gemma 4) |
 | Binary/ternary | ~16× | Very high (unless native-trained) | Very high (QAT/native) | tinyML easy tasks; research |
 
 ## Quantifying the memory win in practice
@@ -418,9 +418,10 @@ quantization as a controlled engineering tradeoff rather than a race to the lowe
 Quantization is not the only way to hit a resource budget, and a complete tradeoff analysis
 considers the alternatives and their combination. **A smaller or distilled model** achieves
 the resource win by reducing parameters rather than bits, often with *less* risk than
-quantizing a larger model to the same footprint — a distilled 3B model may beat a 2-bit-
-quantized 7B model at the same memory, because 2-bit quantization is fragile while distillation
-preserves a clean float model. **Pruning/sparsity** (Section 06) reduces parameter count and
+quantizing a larger model to the same footprint — a distilled 3B model may beat a 7B model that was squeezed to 2 bits *after* training at the
+same memory, because post-training 2-bit quantization is fragile while distillation preserves a
+clean float model. Apple does both at once: its on-device model is small *and* trained at 2
+bits. **Pruning/sparsity** (Section 06) reduces parameter count and
 composes with quantization but is less universally hardware-accelerated. **Architectural
 efficiency** (efficient attention, MoE, smaller hidden dimensions) reduces cost structurally.
 The practical guidance: quantization is usually the *first* lever because it is
@@ -503,9 +504,9 @@ methods each shaved the accuracy cost. The resource win of a given scheme has gr
 hardware added native low-precision support, turning memory-only savings into memory-and-
 compute savings. And the engineering cost has fallen as tooling matured — what once required
 bespoke QAT pipelines is now a library call. The direction is that each bit-width becomes
-*safer and cheaper to exploit* over time, so a scheme that is "research-frontier" today
-(2-bit, W4A4, FP4) is likely to be "production-viable" in a few years, following the same
-research-to-production diffusion that INT8 and 4-bit already completed. For planning, this
+*safer and cheaper to exploit* over time, and the last two years show how quickly that happens: 2-bit weights (through QAT) and FP4
+both went from research topics to shipping products between mid-2025 and mid-2026. Integer
+W4A4 and 1-bit LLMs are the schemes still waiting. For planning, this
 means two things: first, the conservative choice today (4-bit weight-only) will remain safe
 and only get better; second, the aggressive frontier is a moving target worth tracking but
 not betting production on prematurely. Section 14 develops where the frontier is heading; the

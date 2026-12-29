@@ -1,7 +1,7 @@
 # 01. Executive Summary
 
 > **Section scope.** A cross-cutting orientation to model quantization for edge
-> AI as it stands in mid-2026: where quantization sits on the accuracy/efficiency
+> AI as it stands at the end of December 2026: where quantization sits on the accuracy/efficiency
 > frontier, which techniques are production-standard versus research-stage, and
 > which players lead in silicon support versus software tooling. Later sections
 > expand each thread in depth; this one is the map.
@@ -17,9 +17,13 @@ roughly 2018 and is now effectively free in accuracy terms when done with
 per-channel scales and a short calibration pass. The frontier has since moved
 twice: first to **weight-only 4-bit** quantization, which became the standard way
 to fit large language models (LLMs) onto phones, laptops, and single consumer
-GPUs between 2022 and 2024; and second toward **sub-4-bit and low-bit
-floating-point** (FP8, FP4, and 2-bit integer schemes), which are now shipping in
-silicon but whose software maturity lags their hardware support. The through-line
+GPUs between 2022 and 2024; and second toward **sub-4-bit weights and low-bit
+floating-point** (FP8, FP4). Sub-4-bit has reached production by one route in
+particular — models *trained* to be low-bit. Apple's on-device foundation model has
+used [2-bit weights produced by quantization-aware training](https://machinelearning.apple.com/research/apple-foundation-models-2025-updates)
+since 2025, and Google shipped [Gemma 4 mobile checkpoints with a mix of 2-bit and
+4-bit weights](https://blog.google/innovation-and-ai/technology/developers-tools/quantization-aware-training-gemma-4/)
+in June 2026. The through-line
 of the field in 2026 is **hardware–software co-design**: the accuracy of a
 quantized model is now as much a property of the target NPU's supported formats,
 its per-group scale handling, and its compiler as it is of the quantization
@@ -59,11 +63,11 @@ Three clusters are visible. In the upper right sit the **production-standard**
 techniques — INT8 PTQ and QAT, weight-only INT4 for LLMs, FP8, and NF4-based
 QLoRA fine-tuning — high accuracy retention *and* broad adoption. Along the top
 edge but further left are techniques with **excellent accuracy but narrower
-adoption**, typically because they require specialized kernels or hardware (FP8
-outside data-center/flagship silicon, non-uniform quantization). The lower-left
-region holds the **research-stage** aggressive schemes: W4A4, INT2/ternary,
-and 1-bit binary weights, which achieve dramatic compression but have not cleared
-the accuracy or tooling bar for general production use.
+adoption**, typically because they require specialized kernels or hardware (non-uniform formats other than NF4, ternary LLMs). The lower-left region holds the aggressive schemes applied *after* training —
+post-training INT2, W4A4 and 1-bit weights — which have not cleared the accuracy or
+tooling bar for general use. Two-bit weights obtained through quantization-aware
+training sit well to the right of them: same bit-width, very different maturity. The
+positions are this reference's editorial scores, not measurements.
 
 ## Production-standard vs. research-stage: the honest maturity map
 
@@ -80,16 +84,23 @@ maturity taxonomy applied throughout this database.
 | GGUF k-quants (llama.cpp) | 2–8 bit mixed | 🟢 production-shipped | The dominant local-LLM distribution format |
 | FP8 (E4M3/E5M2) | W8A8 (float) | 🟢 production-shipped (data center) / 🟡 emerging (edge) | Hopper/Blackwell, flagship 2025 mobile NPUs |
 | SmoothQuant (W8A8 activations) | W8A8 | 🟡 sdk-limited | Server LLM serving; less common on edge |
-| KV-cache quantization (INT8/INT4) | KV 8/4-bit | 🟡 sdk-limited → shipping | Long-context on-device LLMs; increasingly default |
-| FP4 / MXFP4 | W4A4 (float) | 🟡 emerging | Blackwell + newest mobile NPUs; software immature |
+| KV-cache quantization (INT8/FP8) | KV 8-bit | 🟢 production-shipped | Apple's on-device model (8-bit), Gemma 4 (INT8), vLLM (FP8); 3–4-bit caches are 🟡 |
+| FP4 / MXFP4 / NVFP4 | W4 or W4A4 (float) | 🟢 production-shipped (data center, Jetson Thor) / 🟡 (phones) | Native checkpoints: gpt-oss (MXFP4), DeepSeek-V4 (FP4 experts) |
+| 2-bit weights via QAT | W2 (some W4) | 🟢 production-shipped (first-party) | Apple on-device model (2025→), Gemma 4 E2B/E4B mobile format (2026) |
 | W4A4 integer | W4A4 | 🔴 research-only | Papers (Atom, QuaRot, SpinQuant); niche kernels |
-| INT2 / ternary | 2-bit / {-1,0,1} | 🔴 research-only | BitNet-style; requires from-scratch training |
-| Binary (1-bit) weights | 1-bit | 🔴 research-only | XNOR-Net lineage; accuracy-limited outside tiny models |
+| INT2 post-training | 2-bit | 🟡 sdk-limited | QuIP#/AQLM-class methods; visible quality loss on hard tasks |
+| Ternary / 1-bit LLMs | {-1,0,1} / ±1 | 🟡 sdk-limited | PrismML Bonsai (open weights, 2026); BitNet b1.58 2B4T; MediaTek NPU 990 runs BitNet in hardware |
+| Binary CNNs (weights + activations) | 1-bit | 🔴 research-only | XNOR-Net lineage; accuracy-limited outside tiny models |
 
-The practical takeaway: **8-bit is solved, 4-bit weight-only is solved for LLMs,
-and everything below 4 bits is a live research problem** with pockets of
-production use only where the model was *trained* for it (quantization-aware or
-quantization-native architectures such as the BitNet family).
+The practical takeaway: **8-bit is solved, 4-bit weight-only is solved for LLMs, and
+below 4 bits the dividing line is training.** If the model's owner can run
+quantization-aware training, 2-bit weights are a shipping option. If all you have is a
+finished checkpoint, 4 bits remains the safe floor and 2-bit post-training methods
+still cost real capability (Section 05 gives published numbers).
+
+> **Correction.** The July 2026 edition of this reference described everything below
+> 4 bits as research-stage. That was already out of date when written: Apple had
+> published its 2-bit on-device model in June 2025.
 
 ## Silicon support vs. software tooling: who leads where
 
@@ -101,8 +112,8 @@ where most of the real-world friction lives.
 ![Edge-AI players: silicon precision support vs. quantization tooling](../assets/charts/01_players_silicon_vs_tooling.png)
 
 - **Silicon-led:** Qualcomm's Hexagon NPU is the breadth leader among mobile SoCs
-  — the Snapdragon 8 Elite Gen 5 (Sept 2025) supports INT2/INT4/INT8/INT16 and
-  FP8/FP16 in hardware — but its tooling (AIMET, AI Engine Direct/QNN) has a
+  — the Snapdragon 8 Elite Gen 5 (2025) and both Gen 6 parts (Sept 2026) list
+INT2/INT4/INT8/INT16 and FP8/FP16 — but its tooling (AIMET, AI Engine Direct/QNN) has a
   steeper learning curve than the desktop ecosystems. Apple's Neural Engine and
   MediaTek's APU are similarly silicon-strong.
 - **Tooling-led:** NVIDIA is the outlier that leads on *both* axes — TensorRT /
@@ -173,36 +184,37 @@ in Sections 08–11.
 
 | Vendor / stack | INT8 | INT4 (weight) | INT2 | FP8 | FP4 | Primary tooling | Tooling maturity |
 |---|---|---|---|---|---|---|---|
-| Qualcomm Hexagon | 🟢 | 🟢 | 🟡 | 🟢 (2025 flagship) | 🟡 | AIMET, QNN / AI Engine Direct | High |
-| Apple Neural Engine | 🟢 | 🟢 (Core ML/MLX) | 🔴 | 🟡 | 🔴 | Core ML Tools, MLX | High |
-| MediaTek APU | 🟢 | 🟢 | 🟡 | 🟡 | 🔴 | NeuroPilot | Medium |
+| Qualcomm Hexagon | 🟢 | 🟢 | 🟡 | 🟢 (2025+ flagships) | 🔴 | AIMET, QNN / AI Engine Direct, Modular (acquired 2026) | High |
+| Apple (ANE + GPU) | 🟢 | 🟢 | 🟢 (first-party model) | 🟢 (A20 Pro) | 🟡 (weight format) | Core AI, Core ML Tools, MLX | High |
+| MediaTek NPU | 🟢 | 🟢 | 🟡 (BitNet 1.58-bit) | 🟢 (since 9400+) | 🔴 | NeuroPilot, LiteRT | Medium |
 | Samsung Exynos NPU | 🟢 | 🟡 | 🔴 | 🟡 | 🔴 | ENN SDK | Medium |
-| Google Tensor / Edge TPU | 🟢 | 🟡 | 🔴 | 🔴 | 🔴 | LiteRT (TFLite) | High |
-| NVIDIA Jetson | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 (Blackwell) | TensorRT / TensorRT-LLM | Very high |
-| Intel (NPU/GPU) | 🟢 | 🟢 | 🔴 | 🟡 | 🔴 | OpenVINO, Neural Compressor | Very high |
+| Google Tensor / Edge TPU | 🟢 | 🟢 | 🟡 (Gemma 4 mobile format) | 🔴 | 🔴 | LiteRT / LiteRT-LM | High |
+| NVIDIA Jetson | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 (Jetson Thor) | TensorRT Edge-LLM, Model Optimizer | Very high |
+| Intel (NPU/GPU) | 🟢 | 🟢 | 🔴 | 🟢 (NPU 5) | 🔴 | OpenVINO, Neural Compressor | Very high |
 | AMD Ryzen AI | 🟢 | 🟢 | 🔴 | 🟡 | 🔴 | Ryzen AI SW, Quark | Medium |
 | ARM Ethos NPU IP | 🟢 | 🟡 | 🔴 | 🔴 | 🔴 | Vela compiler, ExecuTorch | Medium |
 
 Legend: 🟢 production-shipped · 🟡 sdk-limited / emerging · 🔴 not supported / research-only.
-Cells marked for FP4/FP8 on unreleased or first-generation silicon carry a
-⚠️ confidence flag — vendor format claims frequently precede robust software
-support by one or more product cycles.
+🔴 means "not disclosed by the vendor", which is weaker than "impossible". Cells for
+first-generation support carry a ⚠️ confidence flag — vendor format claims frequently
+precede robust software support by one or more product cycles.
 
 ## What "leads" actually means in 2026
 
-Three consolidations define the current moment:
+Four developments define the current moment:
 
 1. **4-bit weight-only quantization is the new INT8.** Just as INT8 became the
    assumed baseline for vision by 2018, W4A16 (4-bit weights, 16-bit activations)
    has become the assumed baseline for on-device LLMs. GPTQ and AWQ are the two
    reference algorithms; GGUF/llama.cpp is the dominant distribution format for
    local models; and every serious mobile NPU now advertises INT4 support.
-2. **The format war has moved to sub-8-bit floating point.** FP8 is production in
-   the data center and arriving on flagship mobile NPUs; FP4/MXFP4 (microscaling
-   formats) are the frontier, with NVIDIA Blackwell and the newest mobile NPUs
-   claiming support. The open question is software: hardware format support is
-   necessary but not sufficient, and mature, accuracy-preserving FP4 toolchains
-   are still maturing.
+2. **The format war has moved to sub-8-bit floating point.** FP8 is production in the data center and on 2025–26 flagship phones (Snapdragon,
+   Dimensity, A20 Pro). FP4 has moved from "hardware ahead of software" to working
+   deployments: OpenAI's gpt-oss and DeepSeek-V4 are *distributed* in 4-bit floating
+   point, NVIDIA pre-trained [Nemotron 3 Super](https://arxiv.org/abs/2604.12374) in
+   NVFP4, and its Jetson Thor entry in the first
+   [MLPerf Edge Agentic](https://developer.nvidia.com/blog/tensorrt-edge-llm-completes-the-mlperf-edge-agentic-benchmark-6-4x-faster-on-jetson-agx-thor/)
+   round ran an NVFP4 model. No phone vendor lists FP4 compute yet.
 3. **Co-design, not algorithms, is the bottleneck.** The marginal accuracy gains
    from new quantization *algorithms* have shrunk; the marginal gains from better
    *compilers, per-group scale hardware, and quantization-native architectures*
@@ -210,6 +222,11 @@ Three consolidations define the current moment:
    rotation/incoherence methods, KV-cache quantization, and BitNet-style
    quantization-native training — all blur the line between "algorithm" and
    "hardware format."
+4. **Quantization moved to the model's owner.** The best low-bit models of 2025–26 were
+   quantized by the lab that trained them, not by the community afterwards: Apple
+   (2-bit), Google Gemma 4 (2/4-bit), OpenAI gpt-oss (MXFP4), Moonshot Kimi K2 Thinking
+   (INT4) and DeepSeek-V4 (FP4). Post-training quantization is still the everyday tool
+   for everyone else, but it no longer marks the frontier.
 
 ## Why quantization became unavoidable at the edge
 
@@ -266,8 +283,7 @@ hardware–software co-design (06), and the tradeoff analysis (07). Sections 08�
 are the vendor roadmaps: Apple, Qualcomm, MediaTek, and the other major players
 (Samsung, Google, NVIDIA, Intel, AMD, ARM, Huawei). Sections 12–13 cover the
 research and startup ecosystems. Sections 14–15 look forward (future roadmap;
-standards and benchmarks). Section 16 consolidates every entity discussed into a
-single competitive database of 75–100+ entries with an exportable CSV, and
+standards and benchmarks). Section 16 consolidates every entity discussed into a single competitive database with an exportable CSV, and
 Section 17 provides the glossary and the confidence-level methodology that governs
 every claim in this document.
 

@@ -35,17 +35,19 @@ QuIP#, AQLM, QuaRot) push below 4 bits with codebooks and rotations. **Formats a
 runtimes** (GGUF, the optimized kernels) turn methods into deployable artifacts. And
 **KV-cache** methods address the memory of long context. We take them in that order.
 
-![LLM quantization methods: accuracy retention vs. compression](../assets/charts/05_accuracy_vs_compression.png)
+![Published perplexity cost of 4-, 3- and 2-bit post-training quantization on Llama-2-13B](../assets/charts/05_accuracy_vs_compression.png)
 
-The tradeoff chart above orients the whole section: methods trade compression
-(effective bits, horizontal, more compression to the right) against accuracy
-retention (vertical). The 4-bit weight-only cluster (blue, ~4.1–4.8 effective bits,
-~98% retention) is the dense, well-populated production sweet spot; the sub-4-bit
-methods (purple, ~2–3 bits) sacrifice a few points of accuracy for dramatic
-compression; and the W8A8 activation methods (amber) sit near-lossless but at 8 bits.
-The "frontier" of the chart — the upper-right envelope — is defined by the codebook
-and rotation methods that push accuracy up at low bits, and by GPTQ/AWQ that anchor
-the 4-bit corner.
+The chart shows published results from one paper under one protocol
+([QuIP#, Table 2](https://arxiv.org/pdf/2402.04396): Llama-2-13B, WikiText-2, 2048-token
+context). At 4 bits every method is within 5% of the FP16 perplexity of 4.88. At 3 bits the
+methods separate: QuIP# adds 4.5%, OmniQuant 14%, and AWQ more than doubles it. At 2 bits
+OmniQuant fails outright (17.2) and QuIP# is the only one shown that stays usable (5.74,
++18%). Four bits is where the choice of method stops mattering much; below that, method is
+everything.
+
+> **Correction.** The July 2026 version of this chart, and the "accuracy retention"
+> percentages in the comparison table below, were illustrative values rather than
+> measurements. They have been replaced with published numbers.
 
 ## Weight-only 4-bit: the production workhorses
 
@@ -63,9 +65,7 @@ scale: it processes columns in a fixed order, uses a Cholesky factorization of `
 for numerical stability, applies updates in lazy blocks for GPU efficiency, and
 quantizes to per-group granularity (typically g=128). The result: a 4-bit (or 3-bit)
 quantization of a very large model in a few GPU-hours, from a calibration set of a few
-hundred sequences, with minimal perplexity loss. GPTQ is production-shipped via
-AutoGPTQ / GPTQModel and is a first-class citizen in vLLM, TensorRT-LLM, and most
-serving stacks. Its main practical caveats are sensitivity to the calibration set and,
+hundred sequences, with minimal perplexity loss. GPTQ is production-shipped via [GPTQModel](https://pypi.org/project/gptqmodel/) and LLM Compressor (the original AutoGPTQ has had no release since March 2024) and is a first-class citizen in vLLM, TensorRT-LLM, and most serving stacks. Its main practical caveats are sensitivity to the calibration set and,
 historically, a weight-reordering ("act-order"/desc_act) option that improves accuracy
 but complicates kernels.
 
@@ -105,9 +105,11 @@ Crucially, AWQ requires **no backpropagation, no Hessian, and no reconstruction*
 searches for the scaling on a small calibration set by minimizing output error
 directly. This makes it fast, robust, and — because it does no weight reordering — very
 hardware-kernel-friendly. AWQ generalizes well to instruction-tuned and multimodal
-models and is often the default choice where robustness and clean kernels matter. In
-the accuracy chart it sits fractionally above GPTQ at 4 bits, and in practice the two
-are close enough that kernel availability and tooling fit usually decide between them.
+models and is often the default choice where robustness and clean kernels matter. At 4 bits AWQ and GPTQ are close enough in practice that kernel availability and tooling
+fit usually decide between them. Do not carry AWQ below 4 bits: in the chart above its 3-bit
+result is unusable. The original AutoAWQ package was
+[deprecated in May 2025](https://pypi.org/project/autoawq/); use LLM Compressor or
+GPTQModel to produce new AWQ checkpoints.
 
 ### HQQ — fast, calibration-free quantization
 
@@ -248,9 +250,11 @@ memory-bound speedup by carefully overlapping dequantization with the matmul.
 for consumer GPUs. **EETQ**, **AWQ kernels**, and vendor kernels (TensorRT-LLM's,
 vLLM's) round out the ecosystem. The key point: the *format* (GPTQ, AWQ) and the
 *kernel* (Marlin, etc.) are separable concerns, and a method's real-world speed depends
-on having a good kernel for the target hardware — which is why some theoretically-excellent
-methods (AQLM, QuIP#) are accuracy leaders but throughput laggards, and why kernel
-availability often decides method choice more than the paper's benchmark.
+on having a good kernel for the target hardware — and why kernel availability often decides method choice more than the paper's benchmark.
+The two leading 2-bit methods show the difference. On an RTX 4090 with Llama-2-7B, AQLM runs
+at 20.6 tokens/s, slower than FP16 at 33.1, because its codebook does not fit in the L1
+cache; QuIP#, designed around a 1 KB codebook, runs at 106.3
+([QuIP#, Table 6](https://arxiv.org/pdf/2402.04396)).
 
 ### FP8 for LLMs
 
@@ -269,13 +273,23 @@ essential. As Section 04 noted, keys and values have different statistics — ke
 per-channel outliers, values are milder — so the leading methods handle them
 asymmetrically. **KIVI** (2024) quantizes keys per-channel and values per-token to
 2-bit with a small full-precision recent-token window, achieving large cache reductions
-with minimal quality loss. **KVQuant** pushes toward 3-bit and even lower with
+with minimal quality loss. (KIVI comes from Rice University and collaborators; KVQuant from UC Berkeley.) **KVQuant** pushes toward 3-bit and even lower with
 per-channel key quantization, non-uniform datatypes, and outlier isolation, enabling
 very long contexts on constrained memory. KV-cache quantization is moving quickly from
 research into production runtimes (vLLM, TensorRT-LLM, and on-device stacks) because its
 memory payoff is so direct and its accuracy cost, with proper key/value handling, is
-small. The practical configuration for an on-device long-context LLM is now often
-"W4A16 weights + INT4 or INT8 KV cache," with the two tuned independently.
+small. The practical configuration for an on-device long-context LLM is a low-bit weight format
+plus an INT8 cache, which is what both Apple's on-device model and Gemma 4 use.
+
+The method that drew most attention in 2026 is **TurboQuant** from
+[Google Research](https://arxiv.org/abs/2504.19874) (ICLR 2026). It rotates each vector
+randomly, then applies a precomputed scalar quantizer to each coordinate, and adds a 1-bit
+correction for unbiased inner products. It needs no calibration data and the authors prove its
+distortion is within a small constant factor of the theoretical limit. Coverage of adoption
+reports upstream back ends in vLLM at roughly 3–4 bits and community ports for llama.cpp
+([overview](https://www.morphllm.com/turboquant)) ⚠️. vLLM's
+[own documentation](https://docs.vllm.ai/en/latest/features/quantization/quantized_kvcache.html)
+still leads with FP8 for the KV cache.
 
 ## The outlier problem in LLMs, concretely
 
@@ -405,9 +419,7 @@ but each model class needs its calibration and evaluation adapted to its structu
 ## What the accuracy benchmarks actually show
 
 A recurring question is how much accuracy quantization *really* costs, and the honest
-answer requires care about what is measured. On **perplexity** (the historical proxy),
-4-bit weight-only quantization of large models is nearly indistinguishable from FP16 —
-differences of a few hundredths to tenths of a point, which is why the marketing story
+answer requires care about what is measured. On **perplexity** (the historical proxy), 4-bit weight-only quantization of large models is close to FP16 — differences of a few hundredths to about a quarter of a point in the chart above, which is why the marketing story
 is "4-bit is free." On **downstream task suites** (MMLU, GSM8K, HumanEval,
 instruction-following), the picture is more nuanced: 4-bit typically loses 0–2 points on
 most tasks, with the loss concentrated in the hardest tasks (multi-step reasoning, code)
@@ -416,10 +428,13 @@ where the model has the least margin. At **3-bit**, losses become clearly visibl
 lose meaningful capability on hard tasks despite holding perplexity reasonably — a vivid
 illustration that perplexity and capability diverge under aggressive quantization.
 
-Three benchmark caveats matter. First, **larger models quantize better**: a 70B model at
-4-bit loses less (relatively) than a 7B model at 4-bit, because larger models have more
-redundancy to spare — so a method's "accuracy retention" depends heavily on the model
-size it was measured on. Second, **the failure is uneven**: aggregate scores hide that
+![ARC-Challenge accuracy kept by QuIP# at 4, 3 and 2 bits, by model size](../assets/charts/05_arc_retention_by_size.png)
+
+Three benchmark caveats matter. First, **larger models tolerate low bits better on tasks**. In
+QuIP#'s Table 3, 2-bit quantization keeps 95% of Llama-2-70B's ARC-Challenge score but only
+about 86–87% for the 7B and 13B models. The effect does not show up in relative perplexity,
+which rises 18–25% at 2 bits for all three sizes — another reason not to rely on perplexity. So
+a method's result depends heavily on the model size it was measured on. Second, **the failure is uneven**: aggregate scores hide that
 quantization can specifically damage long-context behavior, calibration/confidence, and
 rare-but-important capabilities (Section 07). Third, **evaluation setup varies**: group
 size, protected layers, and calibration differ across published numbers, so cross-method
@@ -448,12 +463,11 @@ AWQ's kernels, TensorRT-LLM's) solve this by:
   the bottleneck. This is why weight-only 4-bit gives near-4× decode speedup — the
   speedup is fundamentally about reading 4× fewer weight bytes.
 
-Codebook methods (AQLM, QuIP#) are harder to make fast because their decode is a
-lookup (and, for AQLM, multiple lookups and additions) rather than a cheap
-scale-and-shift, which does not overlap as cleanly with the matmul. This is the concrete
-reason 2-bit codebook methods are accuracy leaders but throughput laggards, and why a
-method's *kernel* availability on the target hardware often matters more than its
-paper accuracy. A method with no fast kernel for your device is, in practice, a memory
+Codebook methods are harder to make fast because their decode is a lookup (and, for AQLM,
+multiple lookups and additions) rather than a cheap scale-and-shift, which does not overlap
+as cleanly with the matmul. It can be done: QuIP#'s codebook is small enough to stay in the
+fastest cache and decodes faster than FP16 runs, while AQLM's is not and decodes slower. This
+is why a method's *kernel* on the target hardware often matters more than its paper accuracy. A method with no fast kernel for your device is, in practice, a memory
 optimization only.
 
 ## Quantization's interaction with other inference optimizations
@@ -474,35 +488,35 @@ Section 07's tradeoff analysis develop further.
 
 ## The method comparison table
 
-The table below is the core reference for this section — 15 methods with their bit-width
-support, calibration requirement, accuracy retention (typical, model-dependent), and
-adoption maturity. Accuracy figures are illustrative ranges for large (7B+) models and
-vary with model, group size, and evaluation; they are directional, not guarantees.
+The table below is the core reference for this section — 16 methods with their bit-width
+support, calibration requirement, published evidence, and adoption maturity. Perplexity
+figures are WikiText-2 on Llama-2-13B (FP16 = 4.88) from the QuIP# paper unless noted. Where a
+method was not measured under that protocol the cell says what its own authors report, and the
+rows are not directly comparable.
 
-| Method | Bit-width(s) | Quantizes | Calibration | Accuracy retention | Maturity / adoption |
+| Method | Bit-width(s) | Quantizes | Calibration | Published evidence | Maturity / adoption |
 |---|---|---|---|---|---|
-| LLM.int8() | W8A8 (INT8) | weights + activations | none (runtime outlier detect) | ~99.7% | 🟢 production (bitsandbytes) |
-| SmoothQuant | W8A8 | weights + activations | small (offline scales) | ~99% | 🟢 production (server serving) |
-| FP8 (E4M3) | W8A8 (float) | weights + activations | minimal | ~99% | 🟢 DC / 🟡 edge |
-| GPTQ | W4/W3 | weight-only | ~128–512 seqs | ~98.5% (W4) | 🟢 reference 4-bit |
-| AWQ | W4/W3 | weight-only | small | ~98.8% (W4) | 🟢 reference 4-bit |
-| bitsandbytes NF4 | W4 | weight-only | none | ~98.2% | 🟢 production |
-| HQQ | W4/W3/W2 | weight-only | none | ~97.9% (W4) | 🟡 popular (HF) |
-| GGUF k-quants | 2–8 bit mixed | weight-only | none / imatrix | ~98.9% (Q4_K_M) | 🟢 dominant local format |
-| OmniQuant | W4A4/W4 | weight (+act) | learned block-wise | ~96–98% | 🟡 research/tooling |
-| SpQR | ~3–4 bit avg | weight-only + sparse | small | ~99% (≈3.5b) | 🟡 research/tooling |
-| QuIP# | W2/W3 | weight-only + rotation/codebook | small + finetune | ~92% (2b), ~96.5% (3b) | 🟡 SOTA 2-bit |
-| AQLM | W2/W3 | weight-only + codebooks | training-ish | ~93% (2b) | 🟡 tooling; slow kernels |
-| QuaRot / SpinQuant | W4A4 | weight + activation + rotation | small (learned rot.) | ~95% (W4A4) | 🟡 research frontier |
-| KIVI / KVQuant | KV 2–4 bit | KV cache | none / small | ~98–99% (with window) | 🟢→ production |
-| QLoRA (NF4) | W4 + BF16 adapters | weight-only (fine-tune) | training data | ~99% of full FT | 🟢 default PEFT |
+| LLM.int8() | W8A8 (INT8) | weights + activations | none (runtime outlier detect) | Authors report no measurable loss up to 175B | 🟢 production (bitsandbytes) |
+| SmoothQuant | W8A8 | weights + activations | small (offline scales) | Authors report negligible loss up to 530B | 🟢 production (server serving) |
+| FP8 (E4M3) | W8A8 (float) | weights + activations | minimal | DeepSeek-V4 and others are released in FP8 | 🟢 DC and new flagships |
+| GPTQ | W4/W3 | weight-only | ~128–512 seqs | Close to AWQ at 4 bits; not in the QuIP# table | 🟢 reference 4-bit |
+| AWQ | W4 | weight-only | small | 5.12 at 4 bits; 10.5 at 3 bits (unusable) | 🟢 reference 4-bit |
+| bitsandbytes NF4 | W4 | weight-only | none | Matches 16-bit fine-tuning in the QLoRA paper | 🟢 production |
+| HQQ | W4/W3/W2 | weight-only | none | Authors report parity with GPTQ/AWQ at 4 bits | 🟡 popular (HF) |
+| GGUF k-quants | 2–8 bit mixed | weight-only | none / imatrix | Community perplexity tables per model; no single reference | 🟢 dominant local format |
+| OmniQuant | W4A4/W4 | weight (+act) | learned block-wise | 5.02 at 4 bits; 5.58 at 3; 17.2 at 2 | 🟡 research/tooling |
+| SpQR | ~3–4 bit avg | weight-only + sparse | small | Authors report under 1% relative perplexity loss at 3–4 bits | 🟡 research/tooling |
+| QuIP# | W2/W3 | weight-only + rotation/codebook | small + finetune | 4.95 at 4 bits; 5.10 at 3; 5.74 at 2 | 🟡 strongest fast 2-bit PTQ |
+| AQLM | W2/W3 | weight-only + codebooks | training-ish | 5.70 at 1.97 bits vs FP16 4.57 (4096-token protocol) | 🟡 tooling; slower than FP16 |
+| QuaRot / SpinQuant | W4A4 | weight + activation + rotation | small (learned rot.) | Makes W4A4 usable; see each paper | 🟡 research; NVFP4 releases mostly skip rotation |
+| KIVI / KVQuant / TurboQuant | KV 2–4 bit | KV cache | none / small | Authors report near-lossless at 2–4 bits | 🟡 below 8 bits; 🟢 at INT8/FP8 |
+| QLoRA (NF4) | W4 + BF16 adapters | weight-only (fine-tune) | training data | Comparable to 16-bit LoRA in the paper | 🟢 default PEFT |
+| First-party QAT | W2–W4 | weights (± activations) | full training pipeline | Apple at 2 bits: MGSM −4.6%, MMLU +1.5% | 🟢 Apple, Gemma 4, gpt-oss, Kimi K2 |
 
-![Effective bit-width by LLM quantization method](../assets/charts/05_effective_bits_by_method.png)
 
-The bar chart complements the table by showing effective bits per method with the
-accuracy annotation, making the compression ranking explicit: the 2-bit codebook/
-rotation methods (QuIP#, AQLM) at the compressed end, the 4-bit workhorses in the
-middle, and the 8-bit activation methods at the conservative end.
+
+Read down the evidence column and one gap stands out: there is still no common, maintained
+benchmark that runs all of these methods on current models. Section 15 returns to this.
 
 ## SmoothQuant's migration math in detail
 
@@ -530,7 +544,7 @@ coherent rather than a list.
 Everything above is post-training; but when PTQ's accuracy is insufficient (typically
 at 3-bit and below, or for sensitive fine-tuned behaviors), **quantization-aware
 training** for LLMs is the escalation, and a few methods make it tractable despite LLM
-scale. **LLM-QAT** (2023) applied QAT to LLMs using *data-free* knowledge distillation —
+scale. **LLM-QAT** (Meta, 2023) applied QAT to LLMs using *data-free* knowledge distillation —
 generating training data from the model itself — to avoid needing the original training
 corpus, and quantized both weights and the KV cache. **EfficientQAT** (2024) reduced the
 cost of low-bit QAT with a block-wise training scheme followed by end-to-end scale
@@ -541,12 +555,32 @@ parameter-efficient middle ground that captures much of QAT's benefit cheaply.
 The practical role of LLM QAT: it is the tool you reach for when you have decided to
 deploy at an aggressive bit-width (2–3 bit) at scale and can afford some training
 compute, and the PTQ methods leave too much accuracy on the table. For most 4-bit
-deployments, PTQ (GPTQ/AWQ) suffices and QAT is unnecessary — which is why the
-post-training methods dominate. But as sub-4-bit deployment grows (Section 14), and as
-quantization-native training (BitNet) matures, the training-side methods are gaining
-importance, and the clean PTQ-only story of 2023 is giving way to a spectrum from pure
-PTQ through adapter-based recovery to full quantization-aware and quantization-native
-training.
+deployments, PTQ (GPTQ/AWQ) suffices and QAT is unnecessary — which is why post-training methods dominate among people quantizing someone else's model.
+
+### Models that arrive already quantized
+
+For model owners the picture reversed in 2025–26. These releases were quantized during or
+after training by the lab that built them:
+
+| Model | Owner, date | Low-bit scheme | What stays higher |
+|---|---|---|---|
+| Apple on-device model (~3B) | Apple, June 2025 | 2-bit weights, QAT | 4-bit embeddings, 8-bit KV cache |
+| [gpt-oss-20b / 120b](https://huggingface.co/openai/gpt-oss-120b) | OpenAI, Aug 2025 | MXFP4 on MoE weights | Remaining tensors |
+| [Kimi K2 Thinking](https://huggingface.co/moonshotai/Kimi-K2-Thinking) | Moonshot AI, Nov 2025 | INT4 on MoE weights, QAT in post-training | Attention and shared experts |
+| [DeepSeek-V4](https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro) | DeepSeek, 2026 | FP4 on MoE experts | Most other weights in FP8 |
+| [Gemma 4 E2B / E4B mobile](https://arxiv.org/pdf/2607.02770) | Google, June 2026 | INT2/INT4 mix, INT8 static activations | Sensitive layers in INT4 or INT8 |
+| [Gemma 4 12B / 31B / 26B-A4B](https://blog.google/innovation-and-ai/technology/developers-tools/quantization-aware-training-gemma-4/) | Google, June 2026 | Q4_0, QAT | — |
+| [AFM 3 Core and Core Advanced](https://machinelearning.apple.com/research/introducing-third-generation-of-apple-foundation-models) | Apple, June 2026 | QAT; bit-width not disclosed | Not disclosed |
+
+Three patterns run through the table. Mixture-of-experts weights are quantized hardest,
+because they hold most of the bytes and each expert is used rarely. Attention, routers and
+embeddings are kept at higher precision. And the activation side is *static* in the
+phone-oriented formats: Google fixes activation scales during training so that the phone does
+not compute them at run time.
+
+The practical consequence for a deployer is simple. Look for a vendor QAT checkpoint before
+quantizing anything yourself. Re-quantizing an already-quantized release from its
+16-bit upcast can also quietly undo the work, so start from the format the owner published.
 
 ## Data-free versus data-driven methods
 
@@ -629,8 +663,7 @@ The method landscape continues to move, and several directions define the curren
 frontier (with appropriate confidence caveats, as some are early):
 
 - **Rotation methods maturing toward production.** QuaRot/SpinQuant-style W4A4 and the
-  incoherence approach are gaining kernel support and are the most likely path to
-  practical full-4-bit (memory + compute) LLM inference. ⚠️ still maturing.
+  incoherence approach are gaining kernel support and remain the main path to *integer* W4A4. Block floating point (NVFP4) has meanwhile become the practical route to full 4-bit inference on NVIDIA hardware.
 - **MXFP4 inference and training.** As Blackwell-class and edge FP4 hardware spreads,
   MXFP4 quantization (leveraging the hardware-native microscaling format) is emerging as
   a hardware-aligned alternative to software INT4 per-group, potentially simplifying the
@@ -682,10 +715,10 @@ The method zoo collapses to a manageable decision once the deployment is specifi
 - **Server serving, compute-bound, throughput-critical:** **SmoothQuant** (INT8) or
   **FP8** if the hardware has FP8 tensor cores; these give compute speedups weight-only
   cannot.
+- **A QAT checkpoint exists for your model:** use it, in the format its owner published.
 - **Extreme compression (fit a bigger model in fixed memory), accuracy-tolerant:**
-  **QuIP#** or **AQLM** at 2–3 bits, accepting slower kernels.
-- **Full 4-bit including activations (memory + compute):** **QuaRot/SpinQuant** W4A4,
-  understanding it is research-frontier.
+  **QuIP#** at 2–3 bits, or **AQLM** if decode speed does not matter.
+- **Full 4-bit including activations (memory + compute):** **NVFP4** on Blackwell-class NVIDIA hardware, including Jetson Thor. Integer W4A4 (**QuaRot/SpinQuant**) is still research.
 - **Fine-tuning on limited hardware:** **QLoRA**.
 - **Lossless INT8 as a safe default:** **LLM.int8()**.
 
@@ -697,7 +730,7 @@ majority of on-device LLM deployments are well-served by the 4-bit weight-only c
 ## Codebook quantization math: QuIP# and AQLM
 
 The 2-bit codebook methods are the most mathematically distinctive, and a brief
-treatment clarifies why they achieve their accuracy and pay their kernel cost. Uniform
+treatment clarifies why they achieve their accuracy and what decoding them costs. Uniform
 quantization represents each weight independently by rounding to a grid. **Vector
 quantization** instead represents a *group* of weights jointly by the nearest entry in a
 learned codebook — because it can place codebook entries anywhere in the group's
@@ -774,8 +807,7 @@ outlier isolation. Then the sub-4-bit wave: **QuIP/QuIP#** and **AQLM** (2023–
 2-bit genuinely usable with rotations and codebooks; **QuaRot/SpinQuant** (2024) extended
 rotations to W4A4 for combined memory-and-compute savings; **HQQ** (2024) made
 quantization fast and data-free; and **KIVI/KVQuant** (2024) tackled the KV cache for long
-context. Most recently (2025–2026), the frontier has been **FP8/FP4 hardware-aligned
-quantization**, **rotation methods maturing toward production**, and
+context. Most recently (2025–2026), the frontier has been **first-party QAT at 2 to 4 bits**, **FP8/FP4 hardware-aligned quantization**, and
 **quantization-native training** (BitNet lineage) challenging the post-training paradigm
 altogether.
 
@@ -800,19 +832,16 @@ FP8 weight+activation on FP8-capable GPUs for throughput-bound serving, both wit
 quantized KV cache for long context. On the **local/desktop** side, GGUF k-quants via
 llama.cpp/Ollama/LM Studio are overwhelmingly dominant — the Q4_K_M and Q5_K_M variants in
 particular. On **mobile/edge**, weight-only 4-bit through vendor runtimes (QNN, Core ML,
-LiteRT) and MLX/llama.cpp is standard, with the vendor NPUs executing INT4/INT8. The
-sub-4-bit methods (QuIP#, AQLM), despite their research prominence, see limited production
-use — they appear mainly where memory is the hard constraint and slower kernels are
-acceptable. The rotation W4A4 methods are on the cusp of production as kernels mature. QAT
-and quantization-native training are used by a small number of teams deploying at
-aggressive bit-widths or building low-bit-native models. The gap between the research
-frontier (2-bit, W4A4, FP4) and production reality (4-bit weight-only + KV quantization)
-is the recurring theme of this database, and it is wide but closing — each year a bit more
-of the frontier crosses into production as tooling, kernels, and hardware catch up to the
-algorithms. For a practitioner, the safe reading is: the 4-bit weight-only cluster plus KV
-quantization is the boring, proven, near-universal choice, and anything more aggressive
-should be adopted deliberately, validated on the actual task, and confirmed to have fast
-kernels on the target — the frontier is real but it is still the frontier.
+LiteRT) and MLX/llama.cpp is standard, with the vendor NPUs executing INT4/INT8. The post-training sub-4-bit methods (QuIP#, AQLM), despite their research prominence, see
+limited production use — they appear mainly where memory is the hard constraint. Rotation
+methods have influenced practice more than they have been adopted by name: a [survey of 200 works](https://arxiv.org/pdf/2608.25188) up to June 2026 notes that NVIDIA's NVFP4 releases quantize activations at group size 16 with no rotation step named.
+
+By number of users, the most widely deployed low-bit LLM may well be one that few people think
+of as quantized: Apple's 2-bit on-device model. That reframes the gap this database keeps
+returning to. The distance between research and production is now short for organisations that
+control training and still long for everyone else. For a practitioner, the safe reading is: use
+the owner's QAT checkpoint if there is one, otherwise 4-bit weight-only plus an 8-bit KV cache,
+and treat anything more aggressive as something to validate on the actual task.
 
 ## Synthesis
 
@@ -825,7 +854,8 @@ particular combination of these primitives tuned for a particular bit-width and
 constraint, wrapped in tooling and kernels that determine whether it is actually
 deployable. The production reality in 2026 is stable: 4-bit weight-only (GPTQ/AWQ/GGUF)
 plus KV-cache quantization is the on-device default; W8A8/FP8 (SmoothQuant/FP8) is the
-compute-bound server choice; and sub-4-bit (QuIP#/AQLM) is the memory-forced frontier.
+compute-bound server choice; and sub-4-bit is reached either by first-party QAT (Apple, Gemma 4) or, less
+comfortably, by post-training methods (QuIP#, AQLM).
 The next section turns from the algorithms to the silicon and compilers that must
 execute them — the hardware–software co-design that determines which of these methods
 actually run fast on a given device. It is worth restating the section's central
