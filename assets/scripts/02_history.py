@@ -1,11 +1,11 @@
 """Section 02 charts: milestone timeline + era-progression of achievable bit-width."""
-import os, sys, textwrap
+import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.patches import Patch
-from chartstyle import apply_style, PALETTE, save, tr, LANG
+from chartstyle import apply_style, PALETTE, save, tr, wrap
 DATA = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 apply_style()
 
@@ -28,7 +28,6 @@ ERA_LABELS = {
 df = pd.read_csv(os.path.join(DATA, "02_milestones.csv")).sort_values(["year", "lane"])
 fig, ax = plt.subplots(figsize=(16, 6.6))
 years = list(range(2015, 2027))
-wrap = 9 if LANG == "zh" else 13
 for y in years:
     ax.axvline(y - 0.5, color=PALETTE["grid"], lw=0.8, zorder=0)
     ax.text(y, 0.15, str(y), ha="center", va="bottom", fontsize=12, fontweight="bold")
@@ -36,10 +35,7 @@ for y in years:
         c = ERA_COLORS[r["era"]]
         ax.add_patch(plt.Rectangle((y - 0.46, 0.62 + k), 0.92, 0.88, facecolor=c, alpha=0.13, lw=0))
         ax.add_patch(plt.Rectangle((y - 0.46, 0.62 + k), 0.05, 0.88, facecolor=c, lw=0))
-        txt = tr(r["milestone"])
-        lines = [txt[i:i+wrap] for i in range(0, len(txt), wrap)] if LANG == "zh" and len(txt) > wrap and " " not in txt \
-            else textwrap.wrap(txt, wrap, break_long_words=False)
-        ax.text(y - 0.36, 1.06 + k, "\n".join(lines), ha="left", va="center", fontsize=8.2)
+        ax.text(y - 0.36, 1.06 + k, wrap(tr(r["milestone"]), 13), ha="left", va="center", fontsize=8.2, gid="localized")
 ax.set_xlim(2014.5, 2026.5); ax.set_ylim(0, 5.3); ax.axis("off")
 ax.set_title("Landmark quantization milestones, 2015–2026")
 ax.legend(handles=[Patch(color=ERA_COLORS[k], alpha=0.75, label=ERA_LABELS[k]) for k in ERA_LABELS],

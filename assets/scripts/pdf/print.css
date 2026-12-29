@@ -1,0 +1,54 @@
+@page { size: A4; margin: 22mm 18mm 20mm 24mm;
+  @top-left { content: none } @top-right { content: none } @bottom-right { content: none } @bottom-left { content: none } }
+@page :left { margin: 22mm 24mm 20mm 18mm }            /* mirrored for double-sided binding */
+@page cover { margin: 0 }
+:root { --ink:#1a1f24; --muted:#5b6b7a; --rule:#c9d1d9; --accent:#1f4e82; --tint:#f2f5f8 }
+html { font-family: "Noto Serif CJK SC", serif; font-size: 10pt; line-height: 1.72; color: var(--ink); lang: zh-CN }
+body { margin: 0; text-align: justify; line-break: strict; word-break: normal; overflow-wrap: anywhere; text-spacing-trim: trim-start }
+h1,h2,h3,h4,th,figcaption,.cover,.toc,.legend b { font-family: "Noto Sans CJK SC", sans-serif }
+h1,h2,h3,h4 { text-align: left; break-after: avoid; line-height: 1.35; color: var(--ink); text-wrap: balance }
+h1 { font-size: 21pt; font-weight: 700; margin: 0 0 7mm; padding-bottom: 4mm; border-bottom: 1.2pt solid var(--accent) }
+h1 .no { display: block; font-size: 11pt; font-weight: 500; color: var(--accent); margin-bottom: 1.5mm; letter-spacing: .05em }
+h2 { font-size: 14pt; font-weight: 700; margin: 8mm 0 2.5mm }
+h3 { font-size: 11.5pt; font-weight: 700; margin: 5.5mm 0 1.8mm; color: var(--accent) }
+h4 { font-size: 10.5pt; font-weight: 700; margin: 4mm 0 1.2mm }
+p { margin: 0 0 1.9mm; text-indent: 2em; orphans: 2; widows: 2 }
+li p, blockquote p, td p, .noindent, figure p { text-indent: 0 }
+ul,ol { margin: 0 0 2.5mm; padding-left: 1.9em } li { margin: 0 0 .9mm }
+blockquote { margin: 0 0 4mm; padding: 2.4mm 4mm; background: var(--tint); border-left: 2.2pt solid var(--accent); font-size: 9.3pt; break-inside: avoid }
+blockquote p { margin: 0 0 1mm } blockquote p:last-child { margin: 0 }
+strong { font-family: "Noto Sans CJK SC", sans-serif; font-weight: 600; font-size: .96em }
+em { font-style: normal; font-family: "Noto Sans CJK SC", sans-serif; font-size: .97em }
+code { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: .82em; background: var(--tint); padding: 0 .25em; border-radius: 2pt }
+pre { background: var(--tint); padding: 3mm 4mm; font-size: 8.2pt; line-height: 1.45; white-space: pre-wrap; break-inside: avoid; text-align: left }
+pre code { background: none; padding: 0; font-size: 1em }
+a { color: inherit; text-decoration: none }
+sup.fn { font-family: "Noto Sans CJK SC", sans-serif; font-size: 6.6pt; color: var(--accent); line-height: 0; margin-left: .12em }
+table { border-collapse: collapse; width: 100%; margin: 1.5mm 0 5mm; font-size: 8.3pt; line-height: 1.45; text-align: left; border-top: 1.1pt solid var(--ink); border-bottom: 1.1pt solid var(--ink) }
+thead { display: table-header-group } tr { break-inside: avoid }
+th { font-weight: 600; font-size: 8pt; border-bottom: .7pt solid var(--ink); background: var(--tint); vertical-align: bottom }
+th,td { padding: 1.25mm 1.7mm } td { border-bottom: .35pt solid var(--rule); vertical-align: top }
+td, th { overflow-wrap: break-word; word-break: normal }
+table.w6 { font-size: 7.9pt } table.w7 { font-size: 7.5pt } table.w7 th { font-size: 7.3pt } table.w7 td, table.w7 th { padding: 1mm 1.2mm }
+td:first-child { min-width: 5.2em } td.sym, th.sym { text-align: center; white-space: nowrap }
+figure { margin: 3mm 0 5mm; break-inside: avoid; text-align: center }
+figure img { max-width: 100%; max-height: 104mm } figure svg { max-width: 100%; height: auto }
+figcaption { font-size: 8.3pt; color: var(--muted); margin-top: 1.6mm; text-align: center }
+figure.diagram { margin: 4mm 0 5mm }
+svg.m { width: .92em; height: .92em; vertical-align: -.08em; margin: 0 .08em }
+.warn { font-family: "DejaVu Sans"; font-size: .88em }
+.chapter, .front { break-before: page } hr { display: none }
+.endnotes { margin-top: 9mm; border-top: .7pt solid var(--rule); padding-top: 2.5mm; font-size: 7.1pt; line-height: 1.45; text-align: left; color: #333 }
+.endnotes h2 { font-size: 9.5pt; margin: 0 0 1.5mm } .endnotes ol { columns: 2; column-gap: 6mm; padding-left: 2em; margin: 0 }
+.endnotes li { break-inside: avoid; margin: 0 0 .5mm; overflow-wrap: anywhere; word-break: break-all; font-family: "Noto Sans CJK SC", sans-serif }
+.land { break-before: page; break-after: page }
+.cover { page: cover; height: 297mm; box-sizing: border-box; padding: 58mm 26mm 24mm 32mm; display: flex; flex-direction: column; text-align: left; border-left: 9mm solid var(--accent) }
+.cover .t { font-size: 34pt; font-weight: 700; line-height: 1.28 } .cover .s { font-size: 14pt; color: var(--muted); margin-top: 7mm; line-height: 1.6 }
+.cover .tag { margin-top: 12mm; font-size: 11pt; font-weight: 600; color: var(--accent); border: 1pt solid var(--accent); padding: 1.6mm 4mm; align-self: flex-start }
+.cover .b { margin-top: auto; font-size: 9.5pt; color: var(--muted); line-height: 1.8 }
+.front h1 { font-size: 17pt } .legend td:first-child { min-width: 0; white-space: nowrap }
+.toc { line-height: 1.5; text-align: left } .toc a { display: flex; align-items: baseline }
+.toc .l1 { font-weight: 700; font-size: 10pt; margin-top: 3mm; break-after: avoid } .toc .l2 { font-size: 8.6pt; padding-left: 2.6em; color: #333 }
+.toc .d { flex: 1; border-bottom: .4pt solid #d3dae1; margin: 0 2mm } .toc .n { font-variant-numeric: tabular-nums }
+figure.diagram, figure.diagram foreignObject, figure.diagram foreignObject div { text-align: center; line-height: 1.4; text-indent: 0 }
+figure.diagram foreignObject p { text-indent: 0; margin: 0 }

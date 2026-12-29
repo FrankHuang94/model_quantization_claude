@@ -59,10 +59,21 @@ LANG = os.environ.get("CHART_LANG", "en")
 if LANG == "zh":
     CHART_DIR = os.path.abspath(os.path.join(HERE, "..", "..", "zh-CN", "assets", "charts"))
     with open(os.path.join(HERE, "labels_zh.json"), encoding="utf-8") as _f:
-        LABELS = json.load(_f)
+        _zh = json.load(_f)
+    LABELS, PATTERNS = _zh["labels"], _zh["patterns"]
 else:
     CHART_DIR = os.path.abspath(os.path.join(HERE, "..", "charts"))
-    LABELS = {}
+    LABELS, PATTERNS = {}, []
+
+# Labels made only of product, format and method names stay in English.
+NAMES = re.compile(
+    r"^(?:(?:[$≥]*[\d.,]+M?|[AM]\d+|A\d+ Pro|INT|FP|BF|NF|W\dA\d+|Year|QAT|PTQ|CPU|GPU|NPU\*?|iPhone|MacBook|Mac|Galaxy|"
+    r"Jetson|Raspberry|Intel|AMD|NVIDIA|Google|Meta|Arm|Microsoft|Snapdragon|Dimensity|Dragonwing|RTX|Llama|"
+    r"MLPerf|Geekbench|Procyon|lm-eval|tinyML|BinaryConnect|XNOR|DoReFa|TensorRT|TFLite|AdaRound|GPTQ|AWQ|"
+    r"SmoothQuant|LLM|QLoRA|OmniQuant|QuIP|KIVI|BitNet|NVFP4|MXFP4|NPU / Neural|Apple ML|Qualcomm AI|gpt-oss|APU)(?!.*\b(?:the|of|by|for|with|and|vs|in)\b).*)$")
+COMPANIES = {"Embedl", "Pruna AI", "Deeplite", "Femtosense", "PrismML", "Latent AI", "Rain AI", "Nota AI", "Neural Magic",
+             "Deci AI", "Quadric", "Untether AI", "OctoAI", "EnCharge AI", "Mythic", "Kneron", "Multiverse Computing",
+             "Hailo", "Modular", "Axelera AI", "d-Matrix", "SiMa.ai"}
 
 
 def tr(s):
@@ -72,9 +83,29 @@ def tr(s):
         return s
     if key in LABELS:
         return LABELS[key]
+    for pat, rep in PATTERNS:
+        if re.match(pat, key):
+            return re.sub(pat, rep, key)
+    for sep in ("\n", " · "):          # composite labels are translated part by part
+        if sep in key:
+            return sep.join(tr(p) for p in key.split(sep))
+    if key in COMPANIES or key.startswith("$\\mathdefault") or NAMES.match(key):
+        return s
     if re.search(r"[A-Za-z]{2}", key):
         print("UNTRANSLATED\t" + json.dumps(key, ensure_ascii=False), file=sys.stderr)
     return s
+
+
+def wrap(s, width):
+    """Wrap a label to `width` Latin characters; one Chinese character counts as about 1.8."""
+    lines, cur, used = [], "", 0.0
+    for tok in re.findall(r"（?(?:[\u3000-\u9fff\uff00-\uffef]|[^\s\u3000-\u9fff\uff00-\uffef]+)）?|\s+", s):
+        w = sum(1.8 if ord(c) > 0x2fff else 1.0 for c in tok)
+        if cur.strip() and used + w > width and tok not in "，。；：、）":
+            lines.append(cur.strip()); cur, used = "", 0.0
+        if cur or tok.strip():
+            cur += tok; used += w
+    return "\n".join(lines + [cur.strip()])
 
 
 def _localize(fig):
@@ -89,7 +120,7 @@ def _localize(fig):
                 axis.set_major_formatter(FixedFormatter([tr(s) for s in labels]))
     ticks = {id(t) for ax in fig.axes for a in (ax.xaxis, ax.yaxis) for t in a.get_ticklabels()}
     for t in fig.findobj(Text):
-        if id(t) not in ticks:
+        if id(t) not in ticks and t.get_gid() != "localized":
             t.set_text(tr(t.get_text()))
 
 

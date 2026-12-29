@@ -45,7 +45,7 @@ for k, (col, lbl, c) in enumerate(metrics):
 ax.set_xticks(x); ax.set_xticklabels(df["precision"])
 ax.set_ylabel("Relative to FP16 (lower = better resource use)")
 ax.set_title("Resource cost by precision (FP16 = 1.0) — ILLUSTRATIVE, not measured")
-ax.legend(loc="upper right")
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.07), ncol=3)
 # accuracy annotation
 for i, a in enumerate(df["accuracy_retention"]):
     ax.annotate(f"acc {a:.0f}%", (i, 1.02), ha="center", fontsize=7.6, color=PALETTE["red"])

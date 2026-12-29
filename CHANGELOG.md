@@ -29,6 +29,7 @@ wrong or unsupported.
 | 13 | Untether AI's technology went to AMD; Rain AI and Mythic as ongoing ventures | AMD hired Untether's team only. Rain AI is defunct in practice. Mythic collapsed in 2022 and raised $125M in December 2025. |
 | 04 | BF16 dynamic range of about 38 orders of magnitude | About 78, from smallest subnormal to maximum. Other formats on the chart were also recalculated. |
 | 02 data | Deep Compression dated 2017 | 2015–16. |
+| 06 | Roofline chart placed the vision workload below the ridge point yet at peak throughput | Moved into the compute-bound region. |
 | 16 | One Mermaid diagram | Had a syntax error and never rendered on GitHub. Fixed. |
 | README | Script name `01_pipeline_maturity.py`; every chart backed by a CSV | The script is `01_exec_summary.py`; several charts had values written in the code. They now read CSV files. |
 

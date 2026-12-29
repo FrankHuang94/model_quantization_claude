@@ -20,7 +20,7 @@ for line, c, dy, lbl in [("iPhone", PALETTE["blue"], 8, "iPhone (A-series)"), ("
         ax.annotate(f"{r['chip']}  {r['tops_vendor']:g}", (r["year"], r["tops_vendor"]), xytext=(0, off),
                     textcoords="offset points", fontsize=8, ha="center", color=PALETTE["ink"])
 ax.axvspan(2024.5, 2026.5, color=PALETTE["grid"], alpha=0.5, lw=0)
-ax.text(2025.5, 12, "A19 Pro, M5, A20 Pro, M6:\nApple publishes no TOPS,\nonly ratios (2026: up to 2×)", ha="center", fontsize=9, color=PALETTE["muted"])
+ax.text(2025.5, 12, "A19 Pro, M5, A20 Pro, M6:\nApple publishes no TOPS,\nonly ratios (2026: up to 2×)", ha="center", fontsize=8.2, color=PALETTE["muted"])
 ax.set_xlim(2016.5, 2026.5); ax.set_ylim(-3, 45); ax.set_xticks(range(2017, 2027))
 ax.set_xlabel("Year"); ax.set_ylabel("Neural Engine peak throughput (TOPS, Apple figures)")
 ax.set_title("Apple Neural Engine: throughput Apple has published")

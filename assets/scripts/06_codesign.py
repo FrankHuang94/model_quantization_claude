@@ -49,14 +49,17 @@ roof = np.minimum(peak, bw * ai)
 ax.loglog(ai, roof/1e12, color=PALETTE["ink"], lw=2, label="Roofline (attainable TOPS)")
 ax.axhline(peak/1e12, color=PALETTE["muted"], ls="--", lw=0.8)
 ax.axvline(peak/bw, color=PALETTE["muted"], ls=":", lw=0.8)
-ax.text(peak/bw*1.1, 0.2, "ridge point", rotation=90, fontsize=8, color=PALETTE["muted"])
+ax.text(peak/bw*1.1, 0.2, "ridge point", rotation=90, fontsize=8.5, color=PALETTE["muted"])
 # workload markers
 ax.scatter([0.5], [bw*0.5/1e12], s=120, color=PALETTE["teal"], zorder=5)
 ax.annotate("LLM decode (memory-bound)\nquantize weights → move right→ faster",
-            (0.5, bw*0.5/1e12), xytext=(0.6, 1.2), fontsize=8.2, color=PALETTE["teal"])
-ax.scatter([50], [peak/1e12], s=120, color=PALETTE["red"], zorder=5)
+            (0.5, bw*0.5/1e12), xytext=(0.75, 0.022), fontsize=8.8, color=PALETTE["teal"])
+ax.scatter([700], [peak/1e12], s=120, color=PALETTE["red"], zorder=5)
 ax.annotate("Vision CNN / prefill (compute-bound)\nquantize compute → raise roof",
-            (50, peak/1e12), xytext=(3, peak/1e12*1.15), fontsize=8.2, color=PALETTE["red"])
+            (700, peak/1e12), xytext=(330, 52), ha="right", fontsize=8.8, color=PALETTE["red"])
+ax.set_xlim(0.08, 1200); ax.set_ylim(0.007, 160)
+for axis in (ax.xaxis, ax.yaxis):
+    axis.set_major_formatter(plt.FuncFormatter(lambda v, _: f"{v:g}"))
 ax.set_xlabel("Arithmetic intensity (FLOP / byte)")
 ax.set_ylabel("Attainable throughput (TOPS)")
 ax.set_title("Roofline (model: 40 TOPS, 100 GB/s): two different ways quantization helps")
