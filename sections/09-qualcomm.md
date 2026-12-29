@@ -11,8 +11,7 @@
 ## Qualcomm's distinguishing position: silicon + research + tooling
 
 Qualcomm occupies a distinctive position because it leads on three axes at once: it ships
-the broadest-precision mobile NPU (the Hexagon NPU in the Snapdragon 8 Elite Gen 5 supports
-INT2/INT4/INT8/INT16 and FP8/FP16), it maintains a mature quantization toolkit (AIMET) and
+the broadest-precision mobile NPU (the Hexagon NPU in the Snapdragon 8 Elite Gen 5 and Gen 6 supports INT2/INT4/INT8/INT16 and FP8/FP16), it maintains a mature quantization toolkit (AIMET) and
 deployment SDK (AI Engine Direct/QNN, plus the newer Qualcomm AI Hub), and — the point most
 often missed — **Qualcomm AI Research is one of the most influential quantization research
 groups in the world**. Several of the foundational techniques of Sections 02–03 originated
@@ -43,16 +42,23 @@ the Snapdragon 8 Gen 2 (2022)**, alongside "micro-tile inferencing" (a technique
 efficiently processing the small tiles of a quantized matmul); the Snapdragon 8 Gen 3 (2023)
 was explicitly redesigned for **generative AI** with mixed precision across INT4/INT8/INT16/
 FP16, Direct Link, and shared-memory concurrency; and the **Snapdragon 8 Elite Gen 5 (2025)**
-added **INT2 and FP8**, reaching the broadest precision support of any shipping mobile NPU
-(~80 TOPS vendor-claimed ⚠️).
+added **INT2 and FP8**, reaching the broadest published format list of any mobile NPU at the
+time. Qualcomm's [product brief](https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/Snapdragon-8-Elite-Gen-5-product-brief.pdf) gives no TOPS figure for that chip; the "~80 TOPS" often
+quoted, including in the July 2026 edition of this section, comes from third parties ⚠️.
+
+In September 2026 Qualcomm launched two flagships instead of one, the **Snapdragon 8 Elite
+Gen 6** and the **8 Elite Extreme Gen 6**, both on a 2 nm process. The
+[Gen 6 brief](https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/Snapdragon-8-Elite-Gen-6-Product-Brief.pdf) keeps the same six formats and changes the machinery around them: 8 scalar and 4 vector accelerators, one tensor accelerator, and a new **Element
+Accelerator**. The [Extreme brief](https://www.qualcomm.com/content/dam/qcomm-martech/dm-assets/documents/Snapdragon-8-Elite-Extreme-Gen-6-Product-Brief.pdf) lists 12 scalar and 8 vector accelerators, the same
+counts as Gen 5, plus the Element Accelerator and 50% more shared memory. Qualcomm claims 14% more NPU performance and 20% better performance per
+watt than Gen 5 for the standard part, and [35% and 33% for the Extreme](https://thenextweb.com/news/snapdragon-8-elite-gen-6-extreme-qualcomm-phones) ⚠️ (vendor
+figures, no independent benchmark found). Both accept LPDDR6 as well as LPDDR5X, which raises the computed peak bandwidth from 84.8 to [127.2 GB/s](https://www.servethehome.com/qualcomm-unveils-snapdragon-8-elite-gen-6-and-elite-extreme-gen-6-next-gen-flagship-mobile-chips/) in phones that use it. The precision list has stopped growing. The competition has moved to utilization, on-chip memory and bandwidth.
 
 ![Qualcomm Hexagon: precision-format introduction timeline](../assets/charts/09_qualcomm_format_timeline.png)
 
 The format-introduction timeline makes the leadership visible: Qualcomm brought INT4 to mass-
-market mobile in 2022 (contemporaneous with the LLM-quantization research wave) and INT2/FP8
-in 2025, provisioning silicon for the sub-4-bit and low-FP frontier ahead of broad software
-use — the hardware-ahead-of-software pattern of Sections 04 and 06, executed by the breadth
-leader.
+market mobile in 2022 (contemporaneous with the LLM-quantization research wave) and INT2/FP8 in 2025, provisioning silicon ahead of broad third-party software use — the
+hardware-ahead-of-software pattern of Sections 04 and 06. The 2026 parts add no new format.
 
 | Snapdragon platform | Year | NPU precision support | Quantization-relevant advance |
 |---|---|---|---|
@@ -62,9 +68,11 @@ leader.
 | Snapdragon 8 Gen 2 | 2022 | **INT4**, INT8, INT16, FP16 | INT4 + micro-tile inferencing |
 | Snapdragon 8 Gen 3 | 2023 | INT4, INT8, INT16, FP16 (mixed) | Gen-AI redesign; on-device LLMs/diffusion |
 | Snapdragon 8 Elite | 2024 | INT4, INT8, INT16, FP16 | Oryon CPU; larger NPU, agentic focus |
-| Snapdragon 8 Elite Gen 5 | 2025 | **INT2**, INT4, INT8, INT16, **FP8**, FP16 | Broadest precision; ~80 TOPS ⚠️ |
+| Snapdragon 8 Elite Gen 5 | 2025 | **INT2**, INT4, INT8, INT16, **FP8**, FP16 | 12 scalar + 8 vector + 1 tensor; +37% NPU ⚠️ |
+| Snapdragon 8 Elite Gen 6 | 2026 | INT2, INT4, INT8, INT16, FP8, FP16 | 2 nm; Element Accelerator; +14% NPU ⚠️ |
+| Snapdragon 8 Elite Extreme Gen 6 | 2026 | Same six formats | +35% NPU, 50% more shared memory ⚠️ |
 
-Legend: ⚠️ vendor-claimed throughput, not independently verified. Precision support is from
+Legend: ⚠️ vendor-claimed percentage against the previous flagship, not independently verified. Precision support is from
 Qualcomm's published platform briefs (higher confidence than Apple's undisclosed internals).
 
 ## AIMET: the quantization toolkit
@@ -100,7 +108,7 @@ cost of more integration effort. To reduce that effort, Qualcomm introduced **Qu
 Hub** (2024), a higher-level service that takes a model (from PyTorch, ONNX, etc.), optimizes
 and compiles it for a target Snapdragon device, and provides pre-optimized models — lowering
 the barrier to on-device deployment. The stack also includes support for standard runtimes
-(ONNX Runtime with a QNN execution provider, LiteRF/TFLite delegates) for developers who
+(ONNX Runtime with a QNN execution provider, LiteRT delegates) for developers who
 prefer a portable entry point. The layered structure — QNN for maximum performance, AI Hub
 and standard-runtime delegates for accessibility — mirrors the portability/performance tension
 of Section 06, with Qualcomm offering both ends.
@@ -120,6 +128,21 @@ flowchart TD
     I --> J[On-device inference<br/>LLM / diffusion / vision]
 ```
 
+### Modular: buying a compiler
+
+The largest change to Qualcomm's software in 2026 was an acquisition. Qualcomm
+[completed its purchase of Modular](https://www.qualcomm.com/news/releases/2026/07/qualcomm-completes-acquisition-of-modular) on 29 July 2026. Modular makes the Mojo language and
+the MAX inference engine, and was founded by Chris Lattner, who created LLVM and MLIR; Lattner now
+runs Qualcomm's advanced AI software and platforms group. The price was reported at about $3.9
+billion in stock ([CNBC, June 2026](https://www.cnbc.com/2026/06/24/qualcomm-ai-chip-modular-software.html)).
+
+The deal addresses the weakness this section describes under "developer experience": QNN is
+powerful but hard to learn, and its kernels are closed. Modular's stack lets one kernel source
+target different vendors' hardware. What it will mean for Hexagon is not yet known. We found no
+announced MAX back end for the Hexagon NPU as of December 2026, so treat any such claim as
+speculative ⚠️. The acquisition also removes one of the few independent, cross-vendor compiler
+companies from the market (Section 13).
+
 ## On-device generative AI: what Qualcomm has demonstrated
 
 Qualcomm has been aggressive in demonstrating on-device generative AI as proof of its
@@ -138,9 +161,13 @@ plus a capable NPU makes previously-cloud-only workloads run on a phone.
 
 ## Beyond phones: Snapdragon X and the PC push
 
-Qualcomm extended its NPU strategy to laptops with the **Snapdragon X** series (Snapdragon X
-Elite/Plus, 2024), bringing a Hexagon NPU (~45 TOPS ⚠️) to Windows **Copilot+ PCs**, which
-Microsoft defined with a 40+ TOPS NPU requirement. This put Qualcomm's quantization stack into
+Qualcomm extended its NPU strategy to laptops with the **Snapdragon X** series (Snapdragon X Elite/Plus, 2024), bringing a Hexagon NPU (45 TOPS ⚠️) to Windows
+**Copilot+ PCs**, which Microsoft defined with a 40+ TOPS NPU requirement. The second
+generation, **Snapdragon X2**, is rated at 80 TOPS INT8, with one X2 Elite configuration at
+85. An [independent architecture analysis](https://chipsandcheese.com/p/qualcomms-snapdragon-x2-elite) found FP8 and BF16 support in its vector units
+and, in its matrix engine, the ability to *dequantize* INT2 weights. That is a useful precision
+about what "supports INT2" means: the weights are stored at 2 bits and expanded on the way in,
+while the arithmetic runs at a higher precision. This put Qualcomm's quantization stack into
 the PC market, competing with Intel and AMD (Section 11) for on-device AI PC workloads. The
 same quantization tooling (AIMET, QNN, AI Hub) targets these NPUs, and the same INT4/INT8
 mixed-precision approach applies. The PC push matters for the quantization landscape because
@@ -175,9 +202,9 @@ as any academic group in Section 12.
 | FP16 | 🟢 production | Platform briefs |
 | INT4 weight quantization | 🟢 production (since 8 Gen 2) | Platform briefs; demonstrated LLMs |
 | Mixed precision (INT4/8/16) | 🟢 production (since 8 Gen 3) | Platform briefs |
-| INT2 | 🟡 silicon (8 Elite Gen 5) | Platform brief; software adoption unverified ⚠️ |
-| FP8 | 🟡 silicon (8 Elite Gen 5) | Platform brief; software maturity emerging ⚠️ |
-| FP4 | ◐ / unclear | Not clearly disclosed for mobile ⚠️ |
+| INT2 | 🟡 silicon (8 Elite Gen 5, Gen 6, X2) | Platform briefs; dequantization on X2 confirmed independently; app adoption unverified ⚠️ |
+| FP8 | 🟡 silicon (8 Elite Gen 5, Gen 6, X2) | Platform briefs; software maturity emerging ⚠️ |
+| FP4 | Not listed | Absent from the Gen 5 and Gen 6 briefs |
 | AIMET PTQ (DFQ/AdaRound) | 🟢 production | Open-source AIMET |
 | AIMET QAT | 🟢 production | Open-source AIMET |
 
@@ -203,13 +230,9 @@ mobile quantization is structural rather than a matter of any single product gen
 **Gaps.** The tooling, while powerful, has a steeper learning curve than the desktop
 ecosystems (QNN is lower-level than, say, Core ML's abstraction), which is part of why AI Hub
 was created. Vendor performance claims (TOPS, "X% faster") are numerous and not independently
-verified (⚠️). And the newest formats (INT2, FP8) are silicon-ahead-of-software — the hardware
-supports them but the accuracy-preserving toolchains and real production use lag, as with every
-sub-8-bit format across the industry.
+verified (⚠️). And the newest formats (INT2, FP8) are silicon-ahead-of-software — the hardware supports them but we found no public accuracy results for INT2 models running on Hexagon. Qualcomm also discloses neither TOPS nor memory bandwidth for its phone flagships, so comparisons rest on percentages against its own previous parts.
 
-**Outlook (partly speculative ⚠️).** Expect continued precision-frontier leadership (likely FP4
-and refined INT2 in future generations), deeper AI Hub integration to lower the deployment
-barrier, growth in the PC/Copilot+ market, continued on-device generative-AI and agentic
+**Outlook (partly speculative ⚠️).** Gen 6 came and went without FP4, so the expectation in the July edition of this section has not been met; it remains plausible for a later part. Expect a Modular-based path to the NPU, deeper AI Hub integration to lower the deployment barrier, growth in the PC/Copilot+ market, continued on-device generative-AI and agentic
 framing, and ongoing quantization research output from Qualcomm AI Research feeding the silicon.
 Qualcomm's strategic bet — that on-device generative AI runs on aggressively-quantized models on
 a broad-precision NPU — is well-aligned with where the field is going, and its research depth
@@ -219,9 +242,8 @@ Looking further out, several forces will shape Qualcomm's quantization trajector
 industry convergence on the microscaling (MX) formats (Section 04) — which Qualcomm helped
 standardize as an OCP participant — suggests future Hexagon generations will likely add native
 MXFP4/MXFP8 support, aligning the mobile NPU with the data-center format direction and
-simplifying model portability across the edge-cloud boundary. The maturation of rotation methods
-and quantization-native training (Section 05) could make the INT2 hardware Qualcomm already ships
-genuinely useful, closing the software-lags-silicon gap the 8 Elite Gen 5 currently embodies.
+simplifying model portability across the edge-cloud boundary. More models trained for 2-bit weights (Section 05) could make the INT2 hardware Qualcomm already ships
+genuinely useful, closing the software-lags-silicon gap. Google's Gemma 4 mobile checkpoints, with INT2 and INT4 weights, are the first widely available models that could exercise it.
 And the agentic-AI framing Qualcomm has adopted implies on-device models that run longer and more
 autonomously, intensifying the energy and memory pressures that make quantization essential —
 which plays to Qualcomm's strengths. The competitive pressure from MediaTek (Section 10) on
@@ -236,8 +258,7 @@ research-silicon-tooling loop that is its structural advantage.
 The Hexagon NPU's internal structure explains its quantization strengths. It fuses three kinds
 of processing unit: **scalar** accelerators (for control and elementwise operations),
 **vector** accelerators (the HVX SIMD units, for parallel elementwise and reduction work), and
-**tensor** accelerators (for the matrix multiplies that dominate neural networks). The 8 Elite
-Gen 5 generation reportedly increased the counts of these units substantially. This
+**tensor** accelerators (for the matrix multiplies that dominate neural networks). The 8 Elite Gen 5 has 12 scalar, 8 vector and 1 tensor unit, as does the 8 Elite Extreme Gen 6, which adds an Element Accelerator. The standard Gen 6 drops to 8 scalar and 4 vector units, also with an Element Accelerator, yet claims higher performance than Gen 5. Qualcomm has not described what the Element Accelerator does in detail. This
 heterogeneous-within-the-NPU design lets the Hexagon handle the mixed operation types of a real
 model — the matmuls on the tensor units, the activations and normalizations on the vector
 units, control on the scalar units — without offloading to the GPU or CPU, which minimizes the
@@ -404,8 +425,8 @@ Section 10):
 
 | Dimension | Qualcomm | Apple | MediaTek |
 |---|---|---|---|
-| NPU | Hexagon (DSP-derived) | Neural Engine | APU |
-| Disclosed precision breadth | INT2–FP16 + FP8 (broadest) | INT4 + palettization (opaque) | INT4–FP16 + emerging |
+| NPU | Hexagon (DSP-derived) | Neural Engine + GPU/CPU accelerators | NPU 990 / 1090 |
+| Disclosed precision breadth | INT2–FP16 + FP8 (broadest) | FP8 on A20 Pro; 2-bit in own model | INT4–FP16, FP8, BitNet 1.58-bit |
 | Quantization tooling | AIMET (research-backed) | Core ML Tools | NeuroPilot |
 | Quantization research | Top-tier (DFQ, AdaRound) | Applied, less published | Growing |
 | Business model | Silicon + SDK to OEMs | Whole-stack, own devices | Silicon + SDK to OEMs |
@@ -428,7 +449,8 @@ worth dissecting as a quantization achievement. Stable Diffusion is compute-heav
 U-Net run over dozens of denoising steps) and, as Section 03/07 noted, diffusion models are
 sensitive to quantization because per-step error compounds over the denoising trajectory.
 Qualcomm quantized the model to INT8 (with careful handling to preserve image quality across
-steps) and ran it on the Hexagon NPU, generating an image in under a second — a workload
+steps) and ran it on the Hexagon NPU, reporting an image in under 15 seconds in the first
+demonstration and under a second on later flagship silicon ⚠️ (vendor-reported) — a workload
 previously requiring a data-center GPU. The achievement illustrates several themes: INT8
 quantization (rather than aggressive sub-8-bit) was the right choice for the quantization-
 sensitive diffusion model (Section 07's use-case table), the Hexagon NPU's native INT8 compute
@@ -464,23 +486,19 @@ edge.
 ## INT2 and FP8: what the 2025 frontier formats mean
 
 The Snapdragon 8 Elite Gen 5's addition of INT2 and FP8 (2025) is strategically significant
-and worth analyzing rather than just noting. **INT2** in a mass-market phone NPU signals that
-Qualcomm expects sub-4-bit quantization to matter for on-device models — likely for fitting
-larger models (bigger models quantize better at low bits, Section 07) or specific
-quantization-native or codebook-quantized models (Section 05). The caveat is severe: as
+and worth analyzing rather than just noting. **INT2** in a mass-market phone NPU signals that Qualcomm expects sub-4-bit weights to matter for on-device models. At its 2026 summit Qualcomm said the NPU
+[can run mixture-of-experts models with more than 30 billion parameters](https://thenextweb.com/news/snapdragon-8-elite-gen-6-extreme-qualcomm-phones) and context
+windows up to 32,000 tokens ⚠️. At 4 bits such a model needs about 15 GB for its weights alone,
+so lower bit-widths, or loading only the active experts, are the obvious ways to make it fit. The caveat is severe: as
 Section 05 established, general INT2 quantization of normally-trained models is fragile and
-needs advanced methods (QuIP#/AQLM codebooks or quantization-native training), so INT2 hardware
-support does not mean INT2 is broadly usable — the accuracy-preserving software must catch up,
-and whether Qualcomm's tooling exposes accurate INT2 workflows is unverified (⚠️). **FP8**
+needs advanced methods (QuIP#/AQLM codebooks or quantization-native training), so INT2 hardware support does not mean INT2 is usable for any model you bring. Apple and Google have since shown that models *trained* for 2-bit weights work well (Section 05), which makes the hardware more relevant than it looked in 2025, but whether Qualcomm's own tooling exposes an accurate INT2 workflow is unverified (⚠️). **FP8**
 support is more immediately useful: FP8's outlier-robust range (Section 04) makes it attractive
 for *activation* quantization of transformers, potentially enabling W8A8-FP8 compute speedups
 on-device for the compute-bound prefill phase, complementing INT4 weight-only for the
 memory-bound decode. FP8 also aligns Qualcomm with the data-center direction (NVIDIA, OCP FP8
 standard), easing model portability. The honest reading of both: Qualcomm is provisioning
 silicon for the sub-8-bit frontier ahead of the software — the recurring pattern — betting that
-being early is better than being late given long silicon design cycles. Whether INT2 and FP8
-deliver production value on the 8 Elite Gen 5 depends on tooling and model support that will
-develop over the generation's life, and until independent low-bit accuracy benchmarks appear,
+being early is better than being late given long silicon design cycles. Whether INT2 and FP8 deliver production value depends on tooling and model support, and until independent low-bit accuracy benchmarks appear,
 these capabilities are best treated as forward-looking silicon investments rather than
 immediately-cashable features — hence their 🟡 maturity and ⚠️ flags. Their presence, however,
 confirms Qualcomm's intent to stay at the precision frontier.
@@ -508,8 +526,7 @@ database keeps returning to.
 ## A note on verification
 
 As with Apple, Qualcomm's performance claims warrant the skepticism Section 04 prescribed.
-Qualcomm's TOPS figures (e.g. ~80 TOPS for the 8 Elite Gen 5) and "X% faster / Y% more
-efficient" generation-over-generation claims are vendor-produced and rarely accompanied by
+Qualcomm's TOPS figures (published for laptops, not for phones) and "X% faster / Y% more efficient" generation-over-generation claims are vendor-produced and rarely accompanied by
 independent, reproducible benchmarks — they conflate precision, utilization, and methodology,
 and are not comparable across vendors. Qualcomm's on-device generative-AI demos (Stable
 Diffusion, on-device LLMs) are real existence proofs but their headline performance numbers are
@@ -545,7 +562,7 @@ vendor demos.
 ## Summary
 
 Qualcomm's quantization story is the most complete among the mobile SoC vendors: it leads on
-disclosed precision breadth (INT2 through FP16 plus FP8 in the 2025 flagship), it backs its
+disclosed precision breadth (INT2 through FP16 plus FP8 since the 2025 flagship), it backs its
 tooling with original, field-defining research (Data-Free Quantization and AdaRound came from
 Qualcomm AI Research), it offers a spectrum of deployment paths from the low-level QNN SDK to the
 accessible AI Hub, it has demonstrated the full range of on-device generative AI (diffusion and
@@ -563,7 +580,7 @@ the practical precision targets — extends across the entire edge-AI landscape.
 ## Master database contributions
 
 This section contributes: Qualcomm (chipmaker, Hexagon NPU), AIMET (framework/PTQ+QAT tool),
-AI Engine Direct/QNN (framework/compiler), Qualcomm AI Hub (framework), and Qualcomm AI Research
+AI Engine Direct/QNN (framework/compiler), Modular MAX/Mojo (framework, acquired 2026), Qualcomm AI Hub (framework), and Qualcomm AI Research
 (research-lab) — see Section 16. Note that Qualcomm AI Research appears in both this section and
 the academic-landscape section (12), reflecting its unusual dual role as both an industrial
 silicon vendor's research arm and a primary source of foundational quantization technique — a

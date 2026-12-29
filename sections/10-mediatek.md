@@ -46,11 +46,23 @@ the flagship APU with INT8/FP16; the **Dimensity 9200 (2022, APU 690)** improved
 the **Dimensity 9300 (2023, APU 790)** was the generative-AI inflection, adding **INT4**
 support, a hardware **transformer accelerator**, and mixed-precision execution aimed at
 on-device LLMs; the **Dimensity 9400 (2024, APU 890)** deepened on-device-LLM support
-(including hardware support for techniques like speculative decoding to accelerate
-generation); and the **Dimensity 9500 (2025)** pushed on-device-LLM performance to the
-point of running models like Gemma-3n at high throughput (MediaTek/Google-reported ~1600
-tokens/second prefill and ~28 tokens/second decode at 4K context for a Gemma-3n-E2B-class
-model ⚠️), with FP8 entering the picture. The generation-over-generation story is a steady
+and its mid-cycle refresh, the [Dimensity 9400+](https://www.mediatek.com/press-room/mediatek-enhances-flagship-ai-performance-with-dimensity-9400-mobile-platform) (April 2025), was the first to list
+**FP8** inferencing, together with speculative decoding ("SpD+") and support for
+mixture-of-experts models; the **Dimensity 9500 (2025, NPU 990)** added
+[BitNet 1.58-bit processing and a compute-in-memory "Super Efficient NPU"](https://www.prnewswire.com/news-releases/mediatek-dimensity-9500-unleashes-best-in-class-performance-ai-experiences-and-power-efficiency-for-the-next-generation-of-mobile-devices-302562586.html) for
+always-on work; and it pushed on-device-LLM performance to the point of running models like
+Gemma-3n at high throughput (MediaTek/Google-reported ~1600
+tokens/second prefill and ~28 tokens/second decode at 4K context for a Gemma-3n-E2B-class model ⚠️). The **Dimensity 9600 Pro** (September 2026, NPU 1090)
+is a 2 nm part. [MediaTek claims](https://www.mediatek.com/press-room/mediatek-dimensity-9600-pro-sets-new-standard-for-flagship-smartphone-chips) 51% faster prefill and 55% more tokens per watt than the
+NPU 990, a second-generation Super Efficient NPU using 40% less power, and hardware compression
+of the KV cache ⚠️. Its cheaper sibling, the 9600M, reuses the NPU 990.
+
+> **Corrections (December 2026).** The July edition credited FP8 to the Dimensity 9500 and
+> speculative decoding to the plain 9400; MediaTek's own releases attach both to the 9400+.
+> It also stated that MediaTek had disclosed nothing below 4 bits, which missed the 9500's
+> BitNet support.
+
+The generation-over-generation story is a steady
 climb up the quantization frontier, closely paralleling Qualcomm's — INT4 for LLM weights,
 mixed precision, transformer-specific acceleration, and on-device generative AI as the
 organizing goal.
@@ -60,8 +72,10 @@ organizing goal.
 | Dimensity 9000 | 2021 | APU 590 | INT8, INT16, FP16 | First flagship APU |
 | Dimensity 9200 | 2022 | APU 690 | INT8, INT16, FP16 | Higher AI throughput |
 | Dimensity 9300 | 2023 | APU 790 | **INT4**, INT8, INT16, FP16 | Gen-AI; transformer accelerator; INT4 |
-| Dimensity 9400 | 2024 | APU 890 | INT4, INT8, INT16, FP16 | On-device LLM; speculative decoding support |
-| Dimensity 9500 | 2025 | next-gen APU | INT4, INT8, INT16, FP16, **FP8** | High-throughput on-device LLM; LiteRT integration |
+| Dimensity 9400 | 2024 | NPU 890 | INT4, INT8, INT16, FP16 | On-device LLM; on-device LoRA training |
+| Dimensity 9400+ | 2025 (Apr) | NPU 890 | INT4, INT8, INT16, FP16, **FP8** | SpD+ speculative decoding; MoE, MLA, MTP |
+| Dimensity 9500 | 2025 (Sep) | NPU 990 | **BitNet 1.58-bit**, INT4, INT8, INT16, FP8, FP16 | Compute-in-memory efficiency NPU; LiteRT integration |
+| Dimensity 9600 Pro | 2026 (Sep) | NPU 1090 | INT4 at double rate, INT8, INT16, FP8, FP16; ternary not restated | Hardware KV-cache compression; LPDDR6; 2 nm |
 
 Legend: ⚠️ performance figures are vendor/partner-reported. Precision support from MediaTek
 platform materials.
@@ -125,8 +139,7 @@ flowchart TD
 
 Like Qualcomm, MediaTek has demonstrated on-device generative AI as proof of its stack. The
 Dimensity 9300 and 9400 generations showcased on-device LLMs (including Llama-class and
-Google Gemma models) running via INT4 quantization on the APU, and the Dimensity 9400
-introduced hardware support for **speculative decoding** — a generation-acceleration technique
+Google Gemma models) running via INT4 quantization on the APU, and the Dimensity 9400+ added support for **speculative decoding** — a generation-acceleration technique
 (Section 05) that MediaTek brought into the NPU's capabilities, showing attention to the
 systems-level optimizations around quantized inference, not just the quantization itself. The
 Dimensity 9500 generation's LiteRT-based Gemma-3n throughput figures (high prefill and decode
@@ -141,18 +154,20 @@ practical.
 
 The direct comparison with Qualcomm (Section 09) frames MediaTek's position.
 
-![Disclosed precision support: MediaTek vs. Qualcomm 2025 flagships](../assets/charts/10_mediatek_vs_qualcomm.png)
+![Formats listed by MediaTek and Qualcomm for their 2025–26 flagship NPUs](../assets/charts/10_mediatek_vs_qualcomm.png)
 
-On disclosed precision support, MediaTek's 2025 flagship matches Qualcomm on INT4/INT8/INT16/
-FP16 and is adding FP8, but Qualcomm's 8 Elite Gen 5 leads on the aggressive frontier with
-disclosed **INT2** and native FP8 — the one clear precision-breadth gap. On tooling, Qualcomm's
+On disclosed precision support, MediaTek's flagships match Qualcomm on INT4/INT8/INT16/
+FP16 and FP8. Below 4 bits the two made different bets: Qualcomm lists general **INT2**, which
+can carry any 2-bit checkpoint, while MediaTek's NPU 990 targets **ternary BitNet** models,
+which must be trained or converted for it. MediaTek claims up to 33% lower power for that path
+⚠️. Few ternary models exist yet, so this is a capability waiting for content. On tooling, Qualcomm's
 AIMET has more research pedigree, but MediaTek's LiteRT integration arguably offers a smoother
 path for the large population of developers using Google's stack. The fuller comparison:
 
 | Dimension | MediaTek | Qualcomm |
 |---|---|---|
-| NPU | APU (transformer accelerator) | Hexagon (DSP-derived) |
-| Disclosed precision frontier | INT4–FP16 + emerging FP8 | INT2–FP16 + FP8 (broader) |
+| NPU | NPU 990 / 1090 (transformer accelerator) | Hexagon (DSP-derived) |
+| Disclosed precision frontier | BitNet 1.58-bit, INT4–FP16, FP8 | INT2–FP16, FP8 (broader) |
 | Native SDK | NeuroPilot / Gen-AI SDK | AIMET + AI Engine Direct (QNN) |
 | Ecosystem integration | Deep LiteRT–NeuroPilot (Google stack) | ONNX RT / LiteRT delegates + AI Hub |
 | Quantization research | Growing, less published | Top-tier (DFQ, AdaRound) |
@@ -160,8 +175,7 @@ path for the large population of developers using Google's stack. The fuller com
 | Market | Flagship + strong mid-range volume | Flagship + PC/auto/XR breadth |
 
 The picture is of a close duopoly: MediaTek matches Qualcomm on the production-relevant
-formats (INT4/INT8) and on-device-LLM capability, trails on the disclosed aggressive frontier
-(INT2) and research depth, and leads (or at least differentiates) on Google-stack integration.
+formats (INT4/INT8) and on-device-LLM capability, differs on the sub-4-bit approach, trails in research depth, and leads (or at least differentiates) on Google-stack integration.
 For most on-device-AI use cases — which are well-served by INT4 weight-only quantization —
 MediaTek and Qualcomm are close substitutes, and the choice often comes down to the broader SoC
 (CPU, modem, price) rather than the quantization stack specifically. MediaTek's strategy of
@@ -178,12 +192,11 @@ widely-used runtime. Huge shipment volume means MediaTek's quantization support 
 enormous installed base, especially in the mid-range where much of the world's smartphone
 volume sits.
 
-**Gaps.** Trails Qualcomm on the disclosed aggressive-format frontier (no disclosed INT2), has
-less original quantization research pedigree, and historically less-deep proprietary tooling
+**Gaps.** MediaTek does not list general-purpose INT2 and did not repeat its BitNet claim in the 9600 Pro announcement, has less original quantization research pedigree, and historically less-deep proprietary tooling
 (mitigated by the LiteRT strategy). Vendor performance claims are, as always, unverified (⚠️).
 
 **Outlook (partly speculative ⚠️).** Expect MediaTek to continue tracking the precision
-frontier closely (likely FP8 maturation and eventual sub-4-bit/MX-format support), to deepen
+frontier closely (likely FP8 maturation and eventual MX-format support), to deepen
 the LiteRT/Google-stack integration as a differentiator, and to keep investing in on-device-LLM
 systems optimization. Its fast-follower position on silicon plus its ecosystem-integration
 strategy is well-suited to the market: for the large volume of Android devices where INT4
@@ -256,8 +269,7 @@ contribution to the practical quantization landscape.
 
 ## Speculative decoding and systems-level quantization support
 
-The Dimensity 9400's introduction of hardware support for **speculative decoding** deserves
-emphasis because it illustrates MediaTek's attention to the *systems* around quantized
+The Dimensity 9400+'s support for **speculative decoding** deserves emphasis because it illustrates MediaTek's attention to the *systems* around quantized
 inference, not just the quantization itself. Speculative decoding (Section 05) accelerates LLM
 generation by using a small, fast "draft" model to propose several tokens that the large model
 then verifies in parallel — turning some of the memory-bound sequential decode into more
@@ -398,8 +410,7 @@ AIMET, and its quantization *research* output is thinner — MediaTek consumes q
 techniques more than it originates them, unlike Qualcomm's research-producing arm. This is part
 of why the LiteRT integration is strategically important: it lets MediaTek offer a best-in-class
 quantized-LLM deployment path by leaning on Google's mature tooling rather than closing the
-tooling gap entirely on its own. There is also the general software-lags-silicon challenge for
-newer formats (FP8 on the Dimensity 9500) — the hardware support precedes broad, accuracy-
+tooling gap entirely on its own. There is also the general software-lags-silicon challenge for newer formats (FP8, and BitNet on the Dimensity 9500) — the hardware support precedes broad, accuracy-
 validated software use, as everywhere in the industry. And MediaTek's disclosure, while
 reasonable, is thinner than Qualcomm's detailed platform briefs, making precise capability
 assessment harder (hence this section's coarser tables). None of these is disqualifying —
@@ -416,8 +427,7 @@ toward genuine parity, and the trajectory matters for the landscape. A few years
 Hexagon plus AIMET was clearly ahead on mobile AI, with MediaTek a capable but trailing
 follower. The Dimensity 9300/9400/9500 generations, the transformer accelerator, the on-device-
 LLM systems features (speculative decoding), and especially the LiteRT integration have closed
-much of the gap for practical on-device-AI purposes. Qualcomm retains leads on the disclosed
-aggressive-format frontier (INT2), research depth, and cross-market breadth (PC, auto, XR), but
+much of the gap for practical on-device-AI purposes. Qualcomm retains leads on research depth, compiler assets (after buying Modular) and cross-market breadth (PC, auto, XR), but
 for the core mobile on-device-AI use case — running INT4-quantized LLMs and INT8 vision models
 efficiently — the two are close substitutes. This parity benefits the ecosystem: competition
 drives both vendors to advance their quantization capabilities faster, and model authors and
@@ -442,8 +452,7 @@ software side of MediaTek's stack — its historical relative weakness. The auto
 particularly quantization-relevant: in-vehicle AI (perception, in-cabin assistants) runs under
 strict power, latency, and safety constraints where quantization is essential, and combining
 MediaTek's efficient edge silicon with NVIDIA's AI software and quantization expertise targets
-exactly that. While the full scope and outcomes of the partnership are still developing
-(⚠️ forward-looking), it signals MediaTek's ambitions beyond mid-range mobile into premium and
+exactly that. The two companies widened the partnership again at the end of August 2026. While its full scope and outcomes are still developing (⚠️ forward-looking), it signals MediaTek's ambitions beyond mid-range mobile into premium and
 automotive AI, potentially with NVIDIA's quantization ecosystem as a force-multiplier for
 MediaTek's traditionally weaker software side. This is a development worth watching, as it could
 reshape MediaTek's quantization-tooling position from fast-follower to something stronger by
@@ -462,8 +471,7 @@ stack — arguably offers a smoother path to quantized on-device LLMs than a pro
 alternative, leveraging Google's platform influence. MediaTek's enormous volume, especially in
 the mid-range, extends quantized on-device AI down the price curve to billions of users, a
 democratization role of underappreciated real-world impact. The honest gaps relative to Qualcomm
-— less quantization research pedigree, historically thinner proprietary tooling, no disclosed
-INT2, thinner disclosure — are real but narrowing, and MediaTek's strategy of aligning with
+— less quantization research pedigree, historically thinner proprietary tooling, no general INT2, thinner disclosure — are real but narrowing, and MediaTek's strategy of aligning with
 Google's ecosystem and (increasingly) partnering with NVIDIA is a sensible way to compete. The
 net is a healthy Android SoC duopoly in which both dominant vendors support the standard
 quantization schemes well, stabilizing INT4 weight-only as the cross-vendor on-device-LLM
@@ -474,22 +482,16 @@ where it trails on the research and disclosed-format frontiers.
 
 ## Forward outlook and the format frontier
 
-Looking ahead, MediaTek's quantization trajectory will likely be shaped by several forces. The
-FP8 support entering the Dimensity 9500 generation will need software maturation to deliver
-production value — the familiar silicon-ahead-of-software gap — and MediaTek will likely follow
-the industry toward the microscaling (MX) formats (MXFP4/MXFP8) as they standardize, and
-possibly toward sub-4-bit (INT2 or codebook) support to match Qualcomm's disclosed frontier. The
+Looking ahead, MediaTek's quantization trajectory will likely be shaped by several forces. The FP8 and BitNet support already in the silicon will need software and models to deliver production value — the familiar silicon-ahead-of-software gap — and MediaTek will likely follow the industry toward the microscaling (MX) formats (MXFP4/MXFP8). The 9600 Pro shows where its engineering effort went in 2026: not a new number format but INT4 throughput, energy per token and KV-cache compression, the quantities that actually limit on-device LLMs. The
 LiteRT integration is MediaTek's most promising differentiator and will likely deepen as Google's
 on-device-AI stack (Gemma models, LiteRT-LM, the Android AI ecosystem) grows — a bet on Google's
 platform gravity that positions MediaTek well if Google's on-device-AI ambitions succeed. The
 NVIDIA partnership could uplift MediaTek's software and quantization tooling, addressing its
 historical relative weakness. And MediaTek's volume advantage means whatever schemes it supports
 reach an enormous, price-diverse installed base, keeping its precision choices industry-relevant.
-The most likely trajectory is continued fast-following on the format frontier (FP8 maturation, MX
-formats, eventual sub-4-bit), deepening ecosystem integration as the primary differentiator, and
+The most likely trajectory is continued fast-following on the format frontier (FP8 maturation, MX formats, wider use of ternary models), deepening ecosystem integration as the primary differentiator, and
 selective premium/automotive expansion via partnerships — all anchored by the volume and
-cost-competitiveness that are MediaTek's structural strengths. MediaTek is unlikely to overtake
-Qualcomm on the research-and-disclosed-format frontier, but it does not need to: for the mass
+cost-competitiveness that are MediaTek's structural strengths. MediaTek is unlikely to overtake Qualcomm on research depth, but it does not need to: for the mass
 market's on-device-AI needs, which INT4 weight-only quantization serves well, MediaTek's stack is
 competitive, well-integrated, and broadly deployed, which is what matters for real-world impact.
 

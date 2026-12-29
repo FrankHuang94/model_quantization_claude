@@ -1,14 +1,19 @@
 # 08. Apple Roadmap
 
 > **Section scope.** Apple's quantization and on-device-AI stack: the Neural Engine
-> (ANE) evolution from the A11 to the M5, the Core ML quantization tooling
-> (palettization, linear/block-wise quantization, joint compression), the MLX
+> (ANE) evolution from the A11 to the A20 Pro and M6, the Core ML and Core AI quantization
+> tooling (palettization, linear/block-wise quantization, joint compression), the MLX
 > framework, and the on-device LLM strategy embodied in Apple Intelligence.
 > **Confidence note:** Apple discloses less about its silicon internals than most
 > vendors — TOPS figures are vendor-claimed and not independently verified, and the
 > ANE's exact supported numeric formats are largely inferred from Core ML Tools
 > documentation rather than published datasheets. Claims below are flagged
 > accordingly.
+>
+> **Corrections (December 2026).** The July 2026 edition listed throughput of ~40 TOPS for
+> the A19 and ~45 for the M5. Apple never published those numbers and they have been
+> removed. It also said there was no evidence of 2-bit use, when Apple had documented its
+> 2-bit on-device model in June 2025.
 
 ## Apple's distinguishing strategy: own the whole stack
 
@@ -36,21 +41,26 @@ Apple Intelligence actually does on-device), and the vendor-claimed specificatio
 
 The Apple Neural Engine debuted in the **A11 Bionic** (2017) with two cores and a
 vendor-claimed 0.6 TOPS, initially used for Face ID and photography features. It has grown
-across every generation since, reaching 16 cores with the A14/M1 (2020) and rising in
-throughput through the A17 Pro, A18, A19, and the M-series to the M5 (2025).
+across every generation since, reaching 16 cores with the A14/M1 (2020) and rising in throughput through the A17 Pro and M4. The A20 Pro and M6 (2026) are the
+first with two 16-core engines, which Apple calls the Dual 16-core Neural Engine.
 
-![Apple Neural Engine throughput growth, 2017–2025](../assets/charts/08_apple_ane_timeline.png)
+![Apple Neural Engine throughput as published by Apple, 2017–2024](../assets/charts/08_apple_ane_timeline.png)
 
-The throughput growth (vendor TOPS, not independently verified) shows the ANE's steady
-scaling, with the A17 Pro (2023) marking a notable jump to ~35 TOPS that coincided with
-Apple's on-device generative-AI push, and the M-series (M4, M5) pushing higher for the
-Mac's larger thermal budget. The important caveats: these TOPS are vendor-claimed and
-conflate precision and utilization (Section 04's spec-sheet warning applies fully), and
-the *architecturally* significant changes are not always visible in the TOPS number — the
-M5's introduction of **Neural Accelerators inside each GPU core** (2025) is a more
-consequential shift for LLM workloads than a TOPS increment, because it brings
-matrix-multiply acceleration to the GPU where much on-device LLM work (via MLX) actually
-runs.
+The chart stops at 2024 because Apple stopped publishing TOPS after the M4 (38). Since then
+it has given only ratios: the A20 Pro's engine offers
+[double the AI processing power of the A19 Pro's](https://apple.com/newsroom/2026/09/apple-debuts-iphone-18-pro-and-iphone-18-pro-max/), and the M6's
+[up to twice the peak compute of the M5's](https://www.apple.com/newsroom/2026/08/apple-introduces-m6-and-m5-ultra-for-a-big-leap-in-performance-and-ai-compute/). Even the earlier numbers need care. The
+A17 Pro's jump to 35 coincided with the industry's move from quoting FP16 to quoting INT8
+rates, so part of it is probably a change of unit ⚠️.
+
+The *architecturally* significant changes are not visible in a TOPS number anyway. In 2025
+the A19 Pro and M5 put **Neural Accelerators inside each GPU core**, bringing matrix-multiply
+acceleration to the GPU, where most on-device LLM work (via MLX) actually runs. In 2026 the
+A20 Pro added Neural Accelerators to all six CPU cores as well, so all three compute units now
+have dedicated matrix hardware. Press coverage of Apple's launch also reports
+[FP8 support in the new Neural Engine and doubled FP8 rates in the GPU accelerators](https://www.techspot.com/news/113799-apple-2nm-a20-pro-can-sustain-twice-performance.html),
+the first time Apple has talked publicly about a specific low-precision float format in its
+phone silicon.
 
 ![Apple on-device quantization capability roadmap](../assets/charts/08_apple_roadmap.png)
 
@@ -58,7 +68,7 @@ The capability roadmap above tracks when each of Apple's on-device quantization 
 INT8 quantization from the start, weight palettization from the iOS 15 era, then the cluster of
 generative-AI-enabling capabilities (per-grouped-channel palettization, INT4 block-wise quantization,
 the stateful KV cache) arriving together in iOS 18 / macOS Sequoia (2024) alongside Apple Intelligence,
-and the M5 GPU Neural Accelerators in 2025. The clustering of the LLM-enabling capabilities in 2024 is
+GPU Neural Accelerators and the 2-bit model in 2025, and Core AI, Neural Engine FP8 and the flash-resident 20B model in 2026. The clustering of the LLM-enabling capabilities in 2024 is
 the clearest signal of when Apple's stack converged on on-device generative AI.
 
 | ANE / chip generation | Year | NE cores | Vendor TOPS ⚠️ | Precision (inferred) | Notes |
@@ -69,13 +79,19 @@ the clearest signal of when Apple's stack converged on on-device generative AI.
 | A14 / M1 | 2020 | 16 | 11 | INT8/FP16 | 16-core; M1 brings ANE to Mac |
 | A15 | 2021 | 16 | 15.8 | INT8/FP16 | — |
 | A16 | 2022 | 16 | 17 | INT8/FP16 | — |
-| A17 Pro / M3 | 2023 | 16 | 35 / 18 | INT8/FP16 | On-device genAI push |
+| A17 Pro / M3 | 2023 | 16 | 35 / 18 | INT8/FP16 | The two figures use different precisions ⚠️ |
 | A18 / M4 | 2024 | 16 | 35 / 38 | INT8/FP16 (INT4 via Core ML) | Apple Intelligence launch silicon |
-| A19 / M5 | 2025 | 16 | ~40 / ~45 | INT8/FP16; M5 GPU neural accel | M5 GPU matrix acceleration ⚠️ |
+| A19 Pro / M5 | 2025 | 16 | not published | INT8/FP16; GPU accelerators | Neural Accelerator in each GPU core |
+| A20 Pro / M6 | 2026 | 32 (2 × 16) | not published ("2×") | FP8 added (A20 Pro) | 2 nm; A20 Pro also has CPU accelerators |
 
-Legend: ⚠️ vendor-claimed / inferred; Apple does not publish the ANE's exact numeric-format
-support, so precision columns are inferred from Core ML Tools capabilities and shipping
-behavior, not datasheets.
+Legend: ⚠️ vendor-claimed / inferred. Apart from the FP8 statement, Apple does not publish
+the ANE's numeric formats, so the precision column is inferred from Core ML Tools
+capabilities and shipping behavior, not datasheets.
+
+Memory moved too. The M6 has up to 170 GB/s against 153 GB/s for the M5; the M5 Pro and Max
+reach 307 and 614 GB/s, and the M5 Ultra 1.2 TB/s. Apple gives a 50% increase for the A20 Pro
+over the A19 Pro without an absolute figure. For LLM decode these matter more than the
+engine's compute (Section 06).
 
 ## Core ML quantization tooling
 
@@ -112,6 +128,32 @@ compression workflows, and — important for LLMs — a **stateful KV cache** (s
 lets Core ML reuse the attention cache across decoding steps rather than recomputing or
 recopying it.
 
+## Core AI: the 2026 framework
+
+At WWDC in June 2026 Apple introduced **Core AI**, a second model framework that sits beside
+Core ML and is aimed at generative models on iOS 27 and macOS 27. Its Python tools separate
+conversion (`coreai-torch`) from compression (`coreai-opt`). Apple's
+[session on the tools](https://developer.apple.com/videos/play/wwdc2026/325/) describes the compression options:
+
+- weight quantization to INT4, INT8, **FP4 and FP8**;
+- k-means palettization, which Apple describes as well suited to power efficiency on iOS;
+- post-training compression, calibration-based compression and quantization-aware training
+  in one library;
+- a debugger that compares a compressed model with its original, operation by operation.
+
+| | Core ML | Core AI | MLX |
+|---|---|---|---|
+| Introduced | 2017 | 2026 | 2023 |
+| Main target | Embedded model features | Generative models in apps | Research, fine-tuning, local LLMs |
+| Where it runs | ANE, GPU, CPU; system decides | ANE, GPU, CPU | GPU, CPU |
+| Weight formats | INT4/INT8, 1–8-bit palettes, sparse | INT4/INT8/FP4/FP8, palettes | 2–8-bit group-wise, MXFP4 models |
+| Minimum system | Existing releases | iOS 27 / macOS 27 | Apple silicon Mac; iOS via Swift |
+| Maturity | 🟢 | 🟡 first release | 🟢 |
+
+Two cautions. FP4 and FP8 here are *storage* formats for weights; Apple does not say which
+compute units do arithmetic in them. And Core ML is not deprecated: Apple presents Core AI as
+an addition, and existing Core ML models keep working.
+
 ## MLX: the on-device LLM framework
 
 **MLX** (introduced 2023) is Apple's open-source array framework for machine learning on
@@ -125,8 +167,10 @@ compile-and-run model), it runs primarily on the **GPU** (and, with the M5, the 
 Neural Accelerators), and it supports on-device *training* and fine-tuning, enabling the
 QLoRA-style on-device personalization of Section 05. Apple's own research (e.g. exploring
 LLMs with MLX on the M5) demonstrates 4-bit quantized models (Qwen, GPT-OSS-class) and MoE
-models running on-device via MLX, signaling that MLX + GPU is Apple's high-performance
-on-device LLM path, complementary to Core ML + ANE for embedded model features.
+models running on-device via MLX, signaling that MLX + GPU is Apple's high-performance on-device LLM path. Apple's
+[M5 study](https://machinelearning.apple.com/research/exploring-llms-mlx-m5) ran gpt-oss-20b in
+its native MXFP4 format and brought time-to-first-token for a dense 14B model at 4 bits under 10 seconds; it also notes that generation speed after the first
+token is limited by memory bandwidth, not compute.
 
 ## Apple Intelligence: quantization in a shipping product
 
@@ -134,17 +178,43 @@ on-device LLM path, complementary to Core ML + ANE for embedded model features.
 quantization, because it is a mass-deployed on-device LLM system. Its architecture uses an
 on-device foundation model of roughly **3 billion parameters**, quantized for on-device
 execution, paired with a larger server model (running on **Private Cloud Compute**) for
-harder tasks. The on-device model uses aggressive weight quantization (Apple has described
-a mixed low-bit scheme — on the order of ~3.5–4 bits per weight average via a combination of
-palettization and low-bit quantization ⚠️, exact scheme partially disclosed) with
-**task-specific LoRA adapters** loaded on demand: the base quantized model is frozen, and
+harder tasks. Apple has disclosed how the weights were compressed in two of the three generations so far:
+
+| Generation | On-device model | Weight compression | Other details |
+|---|---|---|---|
+| [2024](https://machinelearning.apple.com/research/introducing-apple-foundation-models) | ~3B dense | Mixed 2-bit and 4-bit palettes, 3.7 bits per weight on average | Accuracy-recovery LoRA adapters |
+| [2025](https://machinelearning.apple.com/research/apple-foundation-models-2025-updates) | ~3B dense | **2 bits per weight, quantization-aware training** | 4-bit embeddings, 8-bit KV cache |
+| [2026, AFM 3 Core](https://machinelearning.apple.com/research/introducing-third-generation-of-apple-foundation-models) | 3B dense | QAT; bit-width not disclosed | Announced with Google's collaboration |
+| [2026, AFM 3 Core Advanced](https://machinelearning.apple.com/research/introducing-third-generation-of-apple-foundation-models) | 20B sparse, 1–4B active | QAT; bit-width not disclosed | Weights stay in flash; experts chosen per prompt |
+
+The 2025 step is the important one for this reference. Going from 3.7 to 2 bits, Apple reported
+a 4.6% regression on MGSM and a 1.5% improvement on MMLU against the uncompressed model ⚠️
+(Apple's own evaluation). The *server* model of that generation used a different scheme, a
+3.56-bit format built on ASTC texture compression so that the GPU's texture hardware could
+decode it. The July edition had attributed a similar figure to the phone model.
+
+The model is specialised with **task-specific LoRA adapters** loaded on demand: the base quantized model is frozen, and
 small adapters specialize it for individual features (summarization, writing tools, etc.),
 which is exactly the quantized-base-plus-adapters pattern of Section 05 deployed at scale.
 This design is a template for on-device generative AI: a small, heavily-quantized foundation
 model kept resident in memory, specialized by swappable adapters, with a cloud fallback for
-capability beyond the on-device model's reach. The quantization is what makes the ~3B model
-fit and run within a phone's memory and power budget; without it, the on-device tier would
-not exist.
+capability beyond the on-device model's reach. The quantization is what makes the ~3B model fit and run within a phone's memory and power
+budget; without it, the on-device tier would not exist.
+
+### A 20-billion-parameter model on a phone
+
+AFM 3 Core Advanced changes the memory arithmetic. The full 20B-parameter model lives in NAND
+flash, and for each prompt a router selects the experts to load into RAM, so only 1–4 billion
+parameters are resident. Apple credits its earlier work on instruction-following pruning.
+[Independent measurements](https://www.julien.org/blog/industry-perspectives/2026-10-25_exploring-apples-on-device-model-twenty-billion-parameters-in-flash/)
+found a 4.95 GB model file and about 2.0 GiB resident during use, against roughly 15 GiB for a
+comparable open mixture-of-experts model at 4 bits ⚠️ (one analyst, one device). Dividing the
+file size by 20 billion parameters gives about 2 bits per parameter, which is consistent with
+the 2025 scheme, but that is our arithmetic and not an Apple statement.
+
+The same report notes that third-party developers can no longer attach their own trained
+adapters in the OS 27 release. The adapter design described here is therefore Apple-internal
+again.
 
 ## The Apple deployment pipeline
 
@@ -158,6 +228,9 @@ flowchart TD
     C --> D[Compress: palettization<br/>1-8 bit / per-grouped-channel<br/>or INT4 block linear]
     D --> E[Core ML model .mlpackage]
     E --> F[Core ML runtime<br/>schedules across ANE / GPU / CPU]
+    B -- Generative model in an app<br/>iOS 27+ --> N[coreai-opt<br/>INT4 / FP8 / palettes / QAT]
+    N --> O[Core AI runtime]
+    O --> J
     B -- On-device LLM /<br/>fine-tuning, GPU --> G[MLX / mlx-lm]
     G --> H[4-bit group-wise quant<br/>+ stateful KV cache]
     H --> I[Runs on GPU<br/>+ M5 Neural Accelerators]
@@ -181,14 +254,16 @@ and shipping behavior support the following inferences (all appropriately flagge
 | INT4 block-wise weight quant | 🟢 production (iOS 18+) | Core ML Tools docs; GPU-favored |
 | Stateful KV-cache quantization | 🟢 production (2024+) | Core ML Tools / research |
 | MLX 4-bit group-wise quant | 🟢 production | MLX open source |
-| FP8 on ANE/GPU | 🟡 unclear | Not documented; inferred possible ⚠️ |
-| INT2 / sub-4-bit native | 🔴 not documented | No evidence of native support |
+| FP8 on ANE/GPU | 🟢 A20 Pro | Reported from Apple's launch event; no developer documentation of ANE FP8 found ⚠️ |
+| INT4/INT8/FP4/FP8 weight compression (Core AI) | 🟢 production (iOS 27+) | WWDC26 session 325 |
+| 2-bit weights in Apple's own model | 🟢 production (2025+) | Apple ML Research, 2025 |
+| 2-bit weights for third-party models | 🟡 via palettization or MLX | Tooling accepts it; quality is up to the developer |
 | ANE exact numeric formats | ⚠️ undisclosed | Inferred from tooling only |
 
-The honest summary: Apple demonstrably supports the production-relevant schemes (INT8, 4-bit
-weight-only via linear or palettization, KV-cache quantization) through excellent tooling,
-but the low-level details (exact ANE datapaths, FP8 support, sub-4-bit) are undisclosed, and
-any claim about them is inference, not fact. This opacity is a genuine limitation for
+In short, Apple supports INT8, 4-bit weights and KV-cache quantization through good public
+tooling, and it ships 2-bit weights itself. How the hardware executes any of this (exact ANE
+datapaths, how palettes are decoded, which units compute in FP8) remains undisclosed, and any
+claim about it is inference, not fact. This opacity is a genuine limitation for
 developers who need to reason about performance, and it is a deliberate strategic choice —
 Apple asks developers to target the abstraction (Core ML) and trust the compiler.
 
@@ -203,17 +278,18 @@ and Apple ships the models, so its quantization is validated end-to-end in produ
 hundreds of millions.
 
 **Gaps.** The transparency deficit is the main one — developers cannot fully reason about
-ANE precision support or verify performance claims. Apple also lags the flagship Android
-SoCs on *disclosed* aggressive-format support (no public INT2 or FP4 story comparable to
-Qualcomm's), though whether this reflects a real capability gap or just non-disclosure is
-unknown. And the ANE-vs-GPU split (palettization for ANE, INT4 linear for GPU, MLX on GPU)
+ANE precision support or verify performance claims. Apple does not publish a list of supported number formats the way Qualcomm does, even though
+its own model goes lower than almost anything shipping on Android. Third-party developers get
+the tools but not Apple's training pipeline, so matching that 2-bit result is out of reach for
+most of them. And the ANE-vs-GPU split (palettization for ANE, INT4 linear for GPU, MLX on GPU)
 adds complexity — the best path depends on the model and compute unit.
 
-**Outlook (speculative ⚠️).** The M5's GPU Neural Accelerators signal Apple investing in
-GPU-side matrix acceleration for LLMs, complementing the ANE; expect continued growth of MLX
-as the on-device LLM path, deeper on-device model quantization for Apple Intelligence, and
-probable adoption of lower-bit and possibly low-FP formats as the industry converges on them
-— but Apple's roadmap is unusually opaque, so forward claims carry low confidence. The
+**Outlook (speculative ⚠️).** With matrix hardware now in the CPU, GPU and ANE, the open
+question is which one Core AI will prefer for generative models. Larger sparse models served
+from flash are the clearest architectural direction, because they relieve the RAM limit that
+quantization alone was fighting. PrismML's chief executive told CNBC that Apple was evaluating
+the startup's 1-bit technology; Apple has not confirmed it. Apple's roadmap is unusually
+opaque, so forward claims carry low confidence. The
 strategic direction is clear even if the technical specifics are not: Apple is committed to
 on-device AI, quantization is central to it, and the whole-stack co-design is Apple's
 durable advantage.
@@ -264,9 +340,7 @@ block-wise, per-grouped-channel palettization, stateful KV cache, all landing in
 iOS 18/macOS Sequoia) came together to make a ~3B on-device LLM viable. The **M5 (2025)**
 marked a strategic addition on the *GPU* side — Neural Accelerators within each GPU core —
 reflecting that high-performance on-device LLM work (via MLX) runs on the GPU, so Apple
-brought matrix acceleration there rather than only scaling the ANE. Reading the generation
-history, the ANE evolved from a fixed-function photography accelerator into a general
-on-device neural engine, and the 2023–2025 period is when Apple's silicon, tooling, and
+brought matrix acceleration there rather than only scaling the ANE. The **A20 Pro and M6 (2026)** doubled the ANE itself for the first time since 2020, with two 16-core engines, and moved to a 2 nm process. Reading the generation history, the ANE evolved from a fixed-function photography accelerator into a general on-device neural engine, and the 2023–2025 period is when Apple's silicon, tooling, and
 models converged on on-device generative AI — with quantization (INT4, palettization, KV
 cache) as the enabling layer at every step.
 
@@ -322,11 +396,9 @@ on-device quantization trajectory.
 Apple Intelligence is worth dissecting further as the reference example of production
 on-device quantization. Apple has disclosed that the system uses an on-device foundation
 model of roughly 3 billion parameters and a larger server-based model, with an orchestration
-layer routing requests to the appropriate tier. The on-device model is quantized aggressively
-— Apple has described using a mixed-precision scheme averaging in the neighborhood of
-3.5–4 bits per weight ⚠️ (combining low-bit palettization with higher precision for sensitive
-layers, consistent with the mixed-precision best practices of Sections 03 and 05) — to fit and
-run within a phone's memory and power envelope. The distinctive architectural choice is the
+layer routing requests to the appropriate tier. The on-device model is quantized aggressively — an average of 3.7 bits per weight in 2024 and
+2 bits in 2025, with embeddings held at 4 bits and the KV cache at 8 — to fit and run within a
+phone's memory and power envelope. The distinctive architectural choice is the
 **adapter** approach: rather than shipping many specialized models, Apple ships one quantized
 base model and a library of small **LoRA adapters**, each specializing the base for a specific
 feature (writing tools, summarization, etc.), loaded on demand. This is the quantized-base-
@@ -351,12 +423,10 @@ on-device LLM inference (including the Llama-on-Core-ML work demonstrating INT4 
 cache), on the MLX framework and its use for on-device LLMs, and on model-compression and
 efficient-architecture techniques. Apple's research tends to be applied — oriented toward what
 runs well on Apple silicon — rather than pursuing the aggressive-bit-width frontier that
-academic groups chase, consistent with its whole-stack, ship-it product focus. This applied
-orientation means Apple is a consumer and integrator of the field's quantization advances
-(adopting INT4, KV-cache quantization, adapters) more than a source of novel low-bit
-algorithms, and its contribution is in demonstrating how to make these techniques work
-reliably at mass-market scale on real silicon — arguably a harder and more impactful problem
-than the last accuracy point at 2-bit.
+academic groups chase, consistent with its whole-stack, ship-it product focus. Its largest contribution to quantization is a demonstration more than an algorithm: that
+2-bit weights, trained in, are good enough for a mass-market assistant on real silicon. The
+[2025 technical report](https://arxiv.org/abs/2507.13575) documents the recipe in outline,
+though not in enough detail to reproduce it.
 
 ## The unified-memory advantage
 
@@ -366,7 +436,7 @@ inference this is significant because it eliminates the copies that a discrete-G
 when moving data between host and device memory — the model, the KV cache, and the activations
 live in one place accessible to all compute units. Combined with quantization (which shrinks
 the model to fit comfortably in the shared pool) and the M-series' substantial memory
-bandwidth (~150 GB/s on M5 ⚠️, higher on Pro/Max variants), UMA makes Apple silicon a strong
+bandwidth (170 GB/s on the M6, up to 614 GB/s on the M5 Max), UMA makes Apple silicon a strong
 on-device LLM platform: a 4-bit quantized model fits in unified memory, streams at the
 bandwidth the memory-bound decode needs, and is accessible to GPU (via MLX), ANE (via Core ML),
 and CPU without copies. This is part of why Apple silicon has become a favored platform for
@@ -427,8 +497,8 @@ sharpens both. The differences are structural:
 | Developer interface | High-level (Core ML), compiler-decides placement | Lower-level NPU SDKs (QNN, NeuroPilot) + high-level (LiteRT) |
 | Quantization style | Palettization (codebook) + linear; ANE-tuned | Integer-centric (INT4/INT8/INT2), explicit |
 | Disclosure | Opaque (ANE internals undisclosed) | More disclosed (published format support) |
-| Aggressive formats (disclosed) | INT4, palettization; no public INT2/FP4 | INT2, FP8 disclosed (Qualcomm 2025) |
-| On-device model | Ships own (Apple Intelligence ~3B) | OEM/third-party models |
+| Aggressive formats | 2-bit in its own model; FP8 stated for A20 Pro | INT2 and FP8 (Qualcomm); BitNet and FP8 (MediaTek) |
+| On-device model | Ships own (3B dense, 20B sparse) | OEM/third-party models, Gemini Nano |
 | Memory architecture | Unified (UMA) advantage | Typically shared but less uniformly optimized |
 
 The comparison reveals two philosophies: Apple's **integrated, opaque, ship-the-model**
@@ -438,9 +508,8 @@ approach optimizes for a broad developer and OEM ecosystem and leans on integer 
 with explicit format support. Neither is strictly better; they reflect different business
 models (Apple sells integrated devices; Qualcomm/MediaTek sell silicon to OEMs). For
 quantization specifically, Apple's approach means developers work at a higher abstraction and
-trust the compiler, while Android developers have more control and more disclosed capability
-to target — including more aggressive disclosed formats (INT2, FP8) than Apple publicly
-offers, though Apple's non-disclosure means the real capability gap is unknown.
+trust the compiler, while Android developers have more control and a documented format list to target. The
+irony is that the opaque vendor is the one that has shipped a 2-bit model to a mass audience.
 
 ## Beyond LLMs: quantization in vision and computational photography
 
@@ -525,13 +594,13 @@ precisely about ANE precision support, and must optimize by measurement — a re
 a barrier to the kind of open benchmarking that clarifies the Android silicon landscape. The
 **abstraction** cuts both ways: convenient for typical developers, constraining for those who
 need low-level control (some turn to MLX or llama.cpp precisely to escape Core ML's
-compiler-decides-placement model). Apple's **disclosed aggressive-format support lags** the
-Android flagships (no public INT2/FP4 story), and while this may reflect non-disclosure rather
-than absence, it means Apple cannot be credited with capabilities it does not document. The
+compiler-decides-placement model). Apple's **format documentation lags** the Android flagships: the 2026 foundation-model post
+says only that quantization-aware training compressed the models "substantially", without a
+bit-width, which is less than Apple disclosed in 2025. The
 **palettization-vs-linear split** and the ANE-vs-GPU placement complexity add real decision
 burden. And Apple Intelligence's **on-device model capability**, bounded by what fits in phone
-memory even at aggressive quantization, is limited relative to frontier cloud models — the
-~3B on-device tier handles many tasks but leans on the server tier for hard ones, so
+memory even at aggressive quantization, is limited relative to frontier cloud models — the on-device tier handles many tasks but
+leans on the server tier for hard ones, so
 quantization enables but also bounds the on-device experience. These are not fatal criticisms —
 Apple's stack demonstrably works at scale — but they are the honest other side of the
 whole-stack, opaque, ship-the-model strategy, and they matter for anyone evaluating Apple's
@@ -549,9 +618,7 @@ Apple Intelligence demonstrably does), not from a datasheet, so statements like 
 supports INT4" really mean "Core ML can compress to INT4 and target the ANE, and it runs" —
 which is what matters practically but is not the same as a documented hardware datapath. Where
 this section states a precision or a scheme as production, it is grounded in the open-source
-Core ML Tools documentation or Apple's own published research; where it speculates about
-undisclosed internals (FP8 support, exact per-weight bit budgets in Apple Intelligence,
-future roadmap), it is flagged. This epistemic care is not pedantry: Apple's opacity means the
+Core ML Tools documentation or Apple's own published research; where it speculates about undisclosed internals (ANE datapaths, the 2026 models' bit-width, future roadmap), it is flagged. This epistemic care is not pedantry: Apple's opacity means the
 confident-sounding numbers circulating in coverage of its chips are frequently vendor claims
 repeated without verification, and a technical reference must distinguish what is documented
 (the tooling, the shipping behavior) from what is asserted (the TOPS, the internals). The
@@ -562,9 +629,7 @@ Section 07 prescribed, applied with extra force where the vendor discloses least
 
 ## Master database contributions
 
-This section contributes the following entities to the master database (Section 16): Apple
-(chipmaker, ANE), Core ML / coremltools (framework), MLX (framework), and Apple Intelligence
-(on-device model system) — see the consolidated table in Section 16.
+This section contributes the following entities to the master database (Section 16): Apple (chipmaker, ANE), Core ML / coremltools (framework), Core AI (framework), MLX (framework), and Apple Intelligence (on-device model system) — see the consolidated table in Section 16.
 
 In summary, Apple's quantization story is one of quiet, deep, whole-stack integration: a
 Neural Engine that evolved from a photography accelerator into a general on-device neural
@@ -572,7 +637,7 @@ engine, a Core ML tooling stack whose distinctive palettization sits alongside c
 linear and block-wise quantization, an MLX framework that has become the high-performance
 on-device LLM path on the unified-memory architecture, and a shipping product — Apple
 Intelligence — that validates the entire approach at the scale of hundreds of millions of
-devices with a quantized ~3B foundation model specialized by adapters. The defining
+devices with 2-bit foundation-model weights obtained by quantization-aware training. The defining
 characteristics are the codebook-friendly ANE (a hardware bet on non-uniform quantization
 unusual among mobile SoCs), the unified-memory advantage for copy-free quantized inference,
 and the strategic commitment to on-device AI for privacy, latency, cost, and differentiation

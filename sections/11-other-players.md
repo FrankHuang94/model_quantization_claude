@@ -72,9 +72,15 @@ maps player by player.
 
 **Silicon.** Samsung is unusual as both a chipmaker (Exynos SoCs, with an integrated NPU) and a
 device maker (Galaxy phones), and it uses both its own Exynos silicon and Qualcomm Snapdragon in
-its phones depending on region and model. The **Exynos NPU** has evolved across generations
-(Exynos 2400, 2500-class) with INT8 and FP16 support and increasingly INT4 for on-device LLM
-weights ⚠️ (Samsung discloses less detail than Qualcomm). Samsung Foundry also manufactures chips,
+its phones depending on region and model. The **Exynos NPU** has evolved across generations with INT8 and FP16 support and
+increasingly INT4 for on-device LLM weights ⚠️ (Samsung discloses less detail than Qualcomm).
+The **Exynos 2600** (December 2025) was the first 2 nm mobile SoC and carries an NPU with 32K
+MAC units; Samsung claimed 113% more generative-AI performance than its predecessor ⚠️. The
+[**Exynos 2700**](https://semiconductor.samsung.com/processor/mobile-processor/exynos-2700/),
+announced on 22 December 2026, raises that to 40K MACs, with claimed gains of up to 33% in NPU
+performance and 50% in efficiency ⚠️. Samsung publishes neither TOPS nor a format list for
+either chip. Third-party figures for the 2600 range from 59 to 92 TOPS, a spread wide enough to
+show that they should not be used. Samsung Foundry also manufactures chips,
 giving it process expertise, and Samsung's memory business (it is a leading DRAM/HBM maker) gives
 it a stake in the memory-bandwidth side of the quantization equation (Section 06).
 
@@ -86,8 +92,7 @@ courting a broad third-party developer ecosystem.
 
 **On-device AI.** Samsung's **Galaxy AI** (2024+) brings on-device generative AI features (live
 translation, writing assist, photo editing) to Galaxy phones, running quantized models on the NPU
-(Exynos or Snapdragon depending on the device) — and notably, Samsung partners with Google
-(Gemini Nano) and Qualcomm for some of these features, so Galaxy AI is a hybrid of Samsung's own
+(Exynos or Snapdragon depending on the device) — and notably, Samsung partners with Google (Gemini Nano), Qualcomm and the Korean compression company Nota AI for some of these features, so Galaxy AI is a hybrid of Samsung's own
 and partners' models and silicon. This partner-dependence is characteristic: Samsung is a major
 device and silicon maker whose on-device-AI stack leans on Google's and Qualcomm's quantization
 ecosystems as much as its own.
@@ -110,11 +115,35 @@ Coral dev boards and embedded products), a deliberate bet on INT8 as the efficie
 it does not chase format breadth but optimizes for INT8 efficiency. It is a niche but influential
 product, having popularized dedicated edge inference silicon.
 
-**Tensor SoC.** Google's **Tensor** SoCs (Pixel phones, G1 through G5-class) integrate an NPU (and
+**Tensor SoC.** Google's **Tensor** SoCs (Pixel phones, G1 through G6) integrate an NPU (and
 Google's TPU-derived AI capabilities) for on-device AI, and are the silicon behind Pixel's
 on-device features and **Gemini Nano** (Google's on-device LLM). Google co-designs the Tensor
-silicon with its own models and the Android AI stack. Precision support centers on INT8 with
-growing INT4 for LLM weights ⚠️.
+silicon with its own models and the Android AI stack. The **Tensor G6** in the Pixel 11 (August 2026) has 50% more TPU compute than the G5, and
+Google says on-device tasks with the latest Gemini Nano run
+[up to 3.5 times faster and with up to 3.5 times less energy](https://blog.google/products-and-platforms/devices/pixel/google-pixel-11-pro-xl/)
+⚠️ (Google's internal data; no TOPS or format list published). Precision support centers on
+INT8 with INT4 for LLM weights.
+
+**Coral NPU.** Google's newest edge silicon is not a product but a design. The
+[Coral NPU](https://developers.googleblog.com/en/introducing-coral-npu-a-full-stack-platform-for-edge-ai/)
+is an open-source, RISC-V-based neural core for always-on devices, released under the Apache
+2.0 license in October 2025. Synaptics was the first to ship it, in its SL2610 processors.
+
+**Gemma 4 QAT.** In June 2026 Google released
+[quantization-aware checkpoints of Gemma 4](https://blog.google/innovation-and-ai/technology/developers-tools/quantization-aware-training-gemma-4/): ordinary Q4_0 files for desktops, and a
+format designed for phones. The phone format fixes activation scales during training, quantizes
+weights per channel, and uses 2-bit weights in the token-generation layers while keeping the
+reasoning layers higher. The [technical report](https://arxiv.org/pdf/2607.02770) gives memory
+figures:
+
+| Model | 16-bit | Mobile or Q4_0 QAT | Reduction |
+|---|---|---|---|
+| Gemma 4 E2B (text) | 4.6 GB | 0.8 GB (mobile, INT2/INT4) | 5.8× |
+| Gemma 4 E4B (text) | 9.0 GB | 2.3 GB (mobile, INT2/INT4) | 3.9× |
+| Gemma 4 12B | 24 GB | 7.65 GB (Q4_0) | 3.1× |
+| Gemma 4 31B | 64 GB | 19.2 GB (Q4_0) | 3.3× |
+
+These are the first 2-bit-class checkpoints from a major lab that any developer can download.
 
 **LiteRT / TFLite — the reference toolchain.** Google's most consequential quantization
 contribution is **LiteRT (formerly TensorFlow Lite)**, the reference mobile quantization and
@@ -131,26 +160,32 @@ mobile — is Google's standout quantization asset, more influential than its si
 reference mobile toolchain) and *research* (Google Research's contributions to quantization,
 including the foundational INT8 scheme and ongoing efficient-ML work), with solid but not
 market-leading silicon (Tensor, Edge TPU). Its INT8-centric, tooling-and-research-led approach is
-distinct from the format-breadth race. Maturity: 🟢 for LiteRT INT8/INT4 tooling and Edge TPU
-INT8, 🟡 for Tensor's aggressive-format support.
+distinct from the format-breadth race. Maturity: 🟢 for LiteRT INT8/INT4 tooling, Edge TPU INT8 and the Gemma 4 mobile format, 🟡 for Tensor's undisclosed format support and the Coral NPU.
 
 ## NVIDIA — Jetson and TensorRT (the tooling leader)
 
 NVIDIA is the outlier that leads on nearly every quantization dimension, though its *edge*
 footprint (Jetson) is smaller than its data-center dominance.
 
-**Silicon.** NVIDIA's **Jetson** platform (Orin, and Blackwell-based successors) brings the GPU +
-tensor-core architecture to the edge (robotics, autonomous machines, edge servers), with native
-support for INT8, INT4, FP8, and — on Blackwell — **FP4/MXFP4**, the broadest low-precision format
-support in edge silicon. The tensor cores also support 2:4 structured sparsity (Section 06),
+**Silicon.** NVIDIA's **Jetson** platform brings the GPU + tensor-core architecture to the edge
+(robotics, autonomous machines, edge servers). **Jetson Thor**, the Blackwell generation, is the
+only edge module with documented **FP4** arithmetic. Its
+[datasheet](https://developer.nvidia.com/downloads/assets/embedded/secure/jetson/thor/docs/jetson-thor-series-modules-datasheet_ds-11945-001.pdf) is unusually precise, listing dense and sparse rates per format:
+
+| Module | FP4 dense / sparse | FP8 dense / sparse | Memory | Bandwidth |
+|---|---|---|---|---|
+| Jetson T5000 | 1,035 / 2,070 TFLOPS | 517 / 1,035 TFLOPS | 128 GB | 273 GB/s |
+| Jetson T4000 | 600 / 1,200 TFLOPS | 300 / 600 TFLOPS | 64 GB | 273 GB/s |
+
+The headline "2,070 TFLOPS" is the sparse FP4 number; dense FP8, the figure comparable to most
+competitors, is a quarter of it. The tensor cores also support 2:4 structured sparsity (Section 06),
 stacking with quantization. Jetson is the high-performance edge option where power budgets allow.
 
 **Tooling — the leader.** NVIDIA's **TensorRT** and **TensorRT-LLM** are the most mature
 quantization and inference toolchains in existence, supporting INT8 (with entropy calibration,
 Section 02), INT4 weight-only (GPTQ/AWQ), FP8, FP4, and mixed precision, with highly-optimized
 kernels. The broader CUDA ecosystem, the **Model Optimizer** (NVIDIA's quantization toolkit), and
-integration with every training framework make NVIDIA's quantization tooling the reference for
-performance. NVIDIA also drove the FP8 and FP4/microscaling formats (Section 04) — its Hopper and
+integration with every training framework make NVIDIA's quantization tooling the reference for performance. **TensorRT Edge-LLM** extends it to Jetson and Drive, and carried an NVFP4 model to the top of the first [MLPerf Edge Agentic](https://developer.nvidia.com/blog/tensorrt-edge-llm-completes-the-mlperf-edge-agentic-benchmark-6-4x-faster-on-jetson-agx-thor/) round (Section 15). NVIDIA also drove the FP8 and FP4/microscaling formats (Section 04) — its Hopper and
 Blackwell architectures and its participation in the OCP standards make it a *format* leader too.
 
 **Assessment.** NVIDIA leads on silicon precision breadth (FP4 on Blackwell), tooling maturity
@@ -165,16 +200,13 @@ niche. Maturity: 🟢 across the board for its supported formats.
 Intel is a quantization-tooling leader in the x86/PC and edge space, with a strong software story
 and improving silicon.
 
-**Silicon.** Intel's **Core Ultra** processors integrate an NPU that has scaled rapidly — from
-~11 TOPS in the first Meteor Lake generation to **~50 TOPS in the NPU 5 (Core Ultra 300 / Panther
-Lake, 2026)** ⚠️ — meeting the Copilot+ PC bar. The NPU supports INT8 and INT4, with the OpenVINO
+**Silicon.** Intel's **Core Ultra** processors integrate an NPU that has scaled rapidly — from ~11 TOPS in the first Meteor Lake generation to **50 TOPS in the NPU 5 (Core Ultra Series 3 / Panther Lake, January 2026)** ⚠️ — meeting the Copilot+ PC bar. NPU 5 is the first Intel NPU with native **FP8**. The NPU supports INT8 and INT4, with the OpenVINO
 runtime routing workloads across CPU, integrated GPU, and NPU by model and thermal state. Intel
 also has the **Gaudi** data-center accelerators and Arc GPUs, but the Core Ultra NPU is its
 edge/PC quantization story.
 
 **Tooling — a leader.** Intel's **OpenVINO** is one of the most mature cross-hardware inference
-toolkits, with strong quantization support (INT8, INT4, FP8-emerging) via the **Neural Network
-Compression Framework (NNCF)**, and Intel's **Neural Compressor** is a widely-used, framework-
+toolkits, with strong quantization support (INT8, INT4, FP8) via the **Neural Network Compression Framework (NNCF)**, which in 2026 added [2-bit and 3-bit weight compression](https://docs.openvino.ai/2026/about-openvino/release-notes-openvino.html) and mixture-of-experts support on the NPU, and Intel's **Neural Compressor** is a widely-used, framework-
 agnostic quantization library (PTQ, QAT, mixed precision, supporting the major LLM methods). Intel's
 quantization tooling is notably *open* and *portable* — OpenVINO targets Intel CPU/GPU/NPU and
 Neural Compressor works across frameworks — making Intel a tooling-and-openness leader.
@@ -182,16 +214,14 @@ Neural Compressor works across frameworks — making Intel a tooling-and-opennes
 **Assessment.** Intel leads on quantization tooling maturity and openness (OpenVINO, Neural
 Compressor are reference cross-hardware tools), with rapidly-improving NPU silicon (NPU 5 at 50
 TOPS) for the AI-PC market. Its bet — that the runtime should transparently pick CPU/GPU/NPU — is a
-distinctive co-design stance. Maturity: 🟢 for INT8/INT4 tooling and Core Ultra NPU, 🟡 for FP8 and
-the newest silicon.
+distinctive co-design stance. Maturity: 🟢 for INT8/INT4 tooling and Core Ultra NPU, 🟡 for FP8 on NPU 5 and the 2–3-bit modes. The next NPU, expected in Nova Lake, has been the subject of leaks only 🔴⚠️.
 
 ## AMD — Ryzen AI, XDNA, and the block-FP16 bet
 
 AMD's edge-AI quantization story centers on the **Ryzen AI** NPU (based on the **XDNA**
 architecture, from the Xilinx acquisition) and a distinctive numeric-format choice.
 
-**Silicon.** AMD's **XDNA 2** NPU (in Strix Point / Ryzen AI 300, 2024+) delivers up to ~50 TOPS
-(INT8) ⚠️ and is notable for supporting **Block FP16** — a block floating-point format (Section 04)
+**Silicon.** AMD's **XDNA 2** NPU (in Strix Point / Ryzen AI 300, 2024+) delivers 50 TOPS (INT8), and up to 60 in the Ryzen AI 400 series announced at CES 2026 ⚠️. AMD had not announced a successor architecture by December 2026. XDNA 2 is notable for supporting **Block FP16** — a block floating-point format (Section 04)
 that AMD has bet on for on-device models, offering higher precision than INT8 while retaining
 efficiency. XDNA 2 has specialized accelerators for INT4, INT8, and BF16 MAC arrays, plus hardware
 primitives for **softmax, layer norm, and KV-cache streaming** — a transformer-aware design
@@ -227,7 +257,7 @@ acceleration instructions (SME/SVE, and the newer scalable matrix extensions).
 a library of optimized AI micro-kernels (including quantized matmul kernels) that integrate into
 frameworks (LiteRT, ExecuTorch, llama.cpp) to accelerate quantized inference on ARM CPUs and NPUs.
 KleidiAI is ARM's play to make quantized inference fast across the vast ARM ecosystem without each
-developer hand-optimizing. ARM also collaborates on **ExecuTorch** (the PyTorch edge runtime).
+developer hand-optimizing. ARM also collaborates on **ExecuTorch** (the PyTorch edge runtime), which reached [version 1.0](https://pypi.org/project/executorch/) in October 2025 and 1.7 in December 2026. The Ethos-U85 remained ARM's newest NPU at the end of 2026; we found no announced successor.
 
 **Assessment.** ARM's contribution is *ubiquity and the integer-quantization foundation* — its
 INT8/INT4 Ethos IP and CMSIS-NN/KleidiAI kernels underpin quantized inference across an enormous
@@ -243,7 +273,15 @@ constraints that shape its ecosystem.
 **Silicon.** Huawei's **Ascend** AI processors (data center and edge) and its **Kirin** mobile SoCs
 use the **DaVinci** NPU architecture, which was one of the earliest dedicated mobile NPUs (Kirin
 970, 2017) and supports INT8, INT4, and FP16 ⚠️. Ascend is Huawei's data-center-to-edge AI
-silicon line, positioned as a domestic alternative to NVIDIA within China given export controls.
+silicon line, positioned as a domestic alternative to NVIDIA within China given export controls. Huawei
+is also the only Chinese vendor with a public low-precision roadmap. At
+[Huawei Connect 2025](https://www.huawei.com/en/news/2025/9/hc-xu-keynote-speech) it announced
+that the **Ascend 950** series would support FP8, MXFP8, MXFP4 and its own **HiF8** format. The
+first of them, the 950PR, launched in March 2026 on the
+[Atlas 350 card](https://www.tomshardware.com/pc-components/gpus/huawei-unveils-new-atlas-350-ai-accelerator-with-1-56-pflops-of-fp4-compute-and-up-to-112gb-of-hbm-claims-2-8x-more-performance-than-nvidias-h20)
+with a claimed 1.56 PFLOPS at FP4, 112 GB of memory and 1.4 TB/s ⚠️, a little below the roadmap
+figures. The memory-heavy 950DT was planned for the fourth quarter of 2026; we could not confirm
+that it shipped.
 
 **Tooling.** Huawei provides the **HiAI** SDK (mobile) and the **CANN** (Compute Architecture for
 Neural Networks) toolkit and **MindSpore** framework (for Ascend), with quantization support
@@ -253,8 +291,7 @@ due to sanctions limiting Huawei's access to Western ecosystems and vice versa.
 **Assessment.** Huawei has genuine silicon and quantization capability (the DaVinci NPU was an
 early mobile-NPU leader, and Ascend is a serious AI accelerator), and it does its own quantization
 research, but its ecosystem is **bifurcated by geopolitics** — strong within China's domestic
-market and the MindSpore/Ascend ecosystem, constrained globally. Its quantization approach is
-integer-centric (INT8/INT4) like the other mobile players. Maturity: 🟢 for INT8/INT4 within its
+market and the MindSpore/Ascend ecosystem, constrained globally. Its mobile quantization approach is integer-centric (INT8/INT4) like the other mobile players, while the data-center Ascend line has moved to low-precision floating point. Maturity: 🟢 for INT8/INT4 within its
 ecosystem, with the caveat that its global adoption and disclosure are limited by sanctions.
 Confidence on specifics is lower (⚠️) given limited Western-accessible documentation.
 
@@ -326,8 +363,7 @@ NVIDIA's quantization leadership, while centered on the data center, extends to 
 that shape the whole field's direction. The **Jetson** platform brings NVIDIA's GPU-plus-tensor-core
 architecture to robotics, autonomous machines, industrial vision, and edge servers — a
 higher-power, higher-performance edge niche than mobile phones, where the power budget allows the
-full quantization toolkit. Jetson Orin and its Blackwell-based successors support INT8, INT4, FP8,
-and FP4/MXFP4, plus 2:4 structured sparsity, giving edge developers the broadest low-precision
+full quantization toolkit. Jetson Thor supports INT8, INT4, FP8, and FP4, plus 2:4 structured sparsity (the older Orin stops at INT8 and FP16), giving edge developers the broadest low-precision
 format menu available, executed through the same **TensorRT** stack that dominates data-center
 inference. TensorRT and **TensorRT-LLM** are, by consensus, the most mature and highest-performance
 quantization-and-inference toolchains in existence — they implement INT8 with sophisticated
@@ -339,8 +375,7 @@ tooling, NVIDIA is a **format leader**: its Hopper architecture productionized F
 architecture productionized FP4/NVFP4/MXFP4 and demonstrated FP4 *training* (Section 04), and its
 participation in the OCP standards drives the microscaling-format direction the whole industry is
 converging on. This format leadership means NVIDIA effectively sets the pace for the sub-8-bit
-frontier that the mobile vendors then follow — when NVIDIA ships FP4 tensor cores and the tooling
-to use them, it pulls the whole ecosystem toward FP4. NVIDIA's edge weakness is purely one of
+frontier that the mobile vendors then follow, though not on every format: FP8 spread to phones within three years of Hopper, while no phone vendor has yet followed Blackwell to FP4. NVIDIA's edge weakness is purely one of
 *market scope*: Jetson serves robotics/embedded/edge-server rather than the mass consumer mobile
 market, so NVIDIA's edge footprint is smaller than its data-center dominance and than the mobile
 SoC vendors' phone volume. But on every *capability* dimension — silicon format breadth, tooling
@@ -451,8 +486,7 @@ to Western software ecosystems, while also limiting Western adoption of Huawei's
 is a capable quantization stack that is strong within China's domestic ecosystem (MindSpore/Ascend/
 CANN) but largely separate from the global PyTorch/ONNX/LiteRT ecosystem that the other players share.
 For the quantization landscape, Huawei represents a partially-decoupled parallel track: it develops
-and deploys quantized on-device and data-center AI within its ecosystem, using integer-centric
-(INT8/INT4) approaches similar to the other mobile players, but its global influence and the
+and deploys quantized on-device and data-center AI within its ecosystem, using integer formats on phones and FP8, MXFP4 and HiF8 in the data center, but its global influence and the
 Western-accessible documentation of its capabilities are limited by the geopolitical situation. This
 makes confidence on Huawei's precise current capabilities lower (⚠️) than for the other players, and
 it makes Huawei a reminder that the quantization landscape, like the broader semiconductor industry,
@@ -463,8 +497,7 @@ is increasingly shaped by geopolitical decoupling — a theme with implications 
 
 A cross-cutting development worth isolating is the **AI-PC NPU competition** among Intel, AMD, and
 Qualcomm (with Apple as the integrated alternative), catalyzed by Microsoft's Copilot+ PC
-specification (40+ TOPS NPU). This three-way race has driven rapid NPU scaling — Intel from 11 to 50
-TOPS, AMD to ~50 TOPS, Qualcomm's Snapdragon X at ~45 TOPS — and, more importantly for this database,
+specification (40+ TOPS NPU). This three-way race has driven rapid NPU scaling — Intel from 11 to 50 TOPS, AMD to 60, Qualcomm from 45 to 80–85 with the Snapdragon X2 — and, more importantly for this database,
 intense investment in the *quantization tooling* needed to actually use those NPUs. The Copilot+
 features (on-device language models, image generation, live captions) run on **quantized** models on
 the NPU, so the NPU war is also a quantization-tooling war: Intel's OpenVINO, AMD's Ryzen AI SW/Quark,
@@ -506,22 +539,20 @@ The consolidated view across all seven players (plus the Section 08–10 leaders
 
 | Player | NPU / silicon | Precision support | Primary tooling | Tooling maturity | Target market | Distinctive stance |
 |---|---|---|---|---|---|---|
-| Apple | Neural Engine | INT8, INT4, palettized, FP16 | Core ML, MLX | High | Own devices | Whole-stack; palettization |
-| Qualcomm | Hexagon | INT2–16, FP8, FP16 | AIMET, QNN, AI Hub | High | Mobile + PC/auto/XR | Breadth + research |
-| MediaTek | APU | INT4–16, FP16, FP8 | NeuroPilot, LiteRT | Medium–High | Mobile (broad price) | LiteRT integration |
+| Apple | Neural Engine + GPU/CPU accelerators | 2-bit (own model), INT4, INT8, palettized, FP8, FP16 | Core AI, Core ML, MLX | High | Own devices | Whole-stack; 2-bit QAT |
+| Qualcomm | Hexagon | INT2–16, FP8, FP16 | AIMET, QNN, AI Hub, Modular | High | Mobile + PC/auto/XR | Breadth + research |
+| MediaTek | NPU 990 / 1090 | BitNet, INT4–16, FP8, FP16 | NeuroPilot, LiteRT | Medium–High | Mobile (broad price) | LiteRT integration |
 | Samsung | Exynos NPU | INT8, INT4, FP16 | ENN SDK | Medium | Own devices + Exynos | Vertical integration |
-| Google | Tensor, Edge TPU | INT8-centric, INT4 | LiteRT (reference), AI Edge | High | Mobile + embedded | Reference toolchain |
-| NVIDIA | Jetson (GPU+tensor) | INT8, INT4, FP8, FP4 | TensorRT / TensorRT-LLM | Very high | Robotics/edge-server | Tooling + format leader |
-| Intel | Core Ultra NPU | INT8, INT4, FP8-emerging | OpenVINO, Neural Compressor | Very high | AI PC, edge | Open, portable tooling |
+| Google | Tensor, Edge TPU, Coral NPU | INT8-centric, INT4; 2-bit in Gemma 4 | LiteRT (reference), AI Edge | High | Mobile + embedded | Reference toolchain and open QAT models |
+| NVIDIA | Jetson Thor (GPU+tensor) | INT8, INT4, FP8, FP4 | TensorRT / Edge-LLM | Very high | Robotics/edge-server | Tooling + format leader |
+| Intel | Core Ultra NPU 5 | INT8, INT4, FP8, FP16 | OpenVINO, Neural Compressor | Very high | AI PC, edge | Open, portable tooling |
 | AMD | Ryzen AI (XDNA 2) | INT4, INT8, BF16, Block FP16 | Ryzen AI SW, Quark | Medium | AI PC | Block FP16 bet |
 | ARM | Ethos IP, Cortex-M | INT8, INT4 | Vela, KleidiAI, CMSIS-NN | Medium | tinyML–midrange (IP) | Ubiquitous integer IP |
-| Huawei | Ascend, Kirin (DaVinci) | INT8, INT4, FP16 | HiAI, CANN, MindSpore | Medium | China + edge | Vertically integrated |
+| Huawei | Ascend, Kirin (DaVinci) | INT8, INT4, FP16; Ascend 950 adds FP8, MXFP4, HiF8 | HiAI, CANN, MindSpore | Medium | China + edge | Vertically integrated |
 
 ![AI-PC / edge NPU peak TOPS](../assets/charts/11_aipc_npu_tops.png)
 
-The AI-PC NPU TOPS bar (vendor claims, read with Section 04's skepticism) shows the rapid NPU
-scaling in the PC market — Intel and AMD both at ~50 TOPS, Qualcomm's Snapdragon X at ~45, all
-racing past the Copilot+ 40-TOPS bar — but recall that TOPS is a near-useless cross-vendor metric,
+The AI-PC NPU TOPS bar (vendor claims, read with Section 04's skepticism) shows the rapid NPU scaling in the PC market — Intel at 50 TOPS, AMD at up to 60, Qualcomm's Snapdragon X2 at 80 to 85, all past the Copilot+ 40-TOPS bar — but recall that TOPS is a near-useless cross-vendor metric,
 and the *quantization tooling and memory bandwidth* matter more than the peak number for real
 on-device workloads.
 
@@ -620,8 +651,7 @@ partly for geopolitical reasons.
 Pulling the player analysis into a market segmentation clarifies the multipolar picture. In
 **flagship mobile**, the leaders are Qualcomm, Apple, and MediaTek (Sections 08-10), with Samsung and
 Google (Tensor) as integrated device-makers using their own and partners' silicon. In the **AI PC**,
-the race is Intel, AMD, and Qualcomm (with Apple as the integrated Mac alternative), all pushing
-40-50+ TOPS NPUs and competing on quantization tooling. In **robotics/embedded/edge-server**, NVIDIA
+the race is Intel, AMD, and Qualcomm (with Apple as the integrated Mac alternative), all pushing 50–85 TOPS NPUs and competing on quantization tooling. In **robotics/embedded/edge-server**, NVIDIA
 (Jetson) leads on performance with its full quantization stack, with ARM-based and other solutions in
 lower-power niches. In **tinyML/microcontroller**, ARM's IP (Ethos, Cortex-M, CMSIS-NN, KleidiAI)
 dominates, with a multi-vendor silicon ecosystem. In **automotive**, NVIDIA, Qualcomm, Mobileye/Intel,
