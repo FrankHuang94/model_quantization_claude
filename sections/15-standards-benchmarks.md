@@ -44,9 +44,35 @@ and it has several tracks relevant to quantized inference:
 MLPerf's value is that it is **standardized, accuracy-constrained, and cross-vendor** — the closest thing
 to an apples-to-apples comparison, far more credible than vendor TOPS. Its limitations: submission is
 voluntary (not all vendors submit all tracks, so coverage is incomplete), the benchmarks lag the fastest-
-moving workloads (LLM/generative coverage is growing but the field moves faster), and the results
-require interpretation (the configurations vary). But MLPerf is the benchmark to trust where it exists,
-precisely because of its accuracy-constrained, standardized design.
+moving workloads (LLM/generative coverage is growing but the field moves faster), and the results require interpretation (the configurations vary). But MLPerf is the
+benchmark to trust where it exists, precisely because of its accuracy-constrained,
+standardized design.
+
+### What changed in 2026
+
+Two MLPerf tracks moved toward the workloads this reference cares about.
+
+**MLPerf Inference v6.1** ([results, 16 September 2026](https://mlcommons.org/2026/09/mlperf-inference-v6-1-results/)) added an end-to-end
+retrieval-augmented-generation test and an **Edge Agentic Inference** test, in which a system
+works through multi-turn, tool-using coding tasks with the 27-billion-parameter Qwen3.6 model.
+It is the first standard benchmark of a large quantized LLM on edge hardware. Published results
+from the first round:
+
+| System | Format | Rate | Accuracy | Source |
+|---|---|---|---|---|
+| Jetson AGX Thor | NVFP4 weights and activations, FP8 KV cache | 52.33 tok/s; 24 min 36 s total | 87.94% (function calling) | [NVIDIA](https://developer.nvidia.com/blog/tensorrt-edge-llm-completes-the-mlperf-edge-agentic-benchmark-6-4x-faster-on-jetson-agx-thor/) |
+| Reference: llama.cpp on the same board | Q4_K_M | 2 h 37 min total | — | NVIDIA |
+| DGX Spark (Atlas Inference) | Not stated | 20.1 tok/s | Met target | MLCommons supplement |
+| AMD Strix Halo (Atlas Inference) | Not stated | 19.63 tok/s | Met target | MLCommons supplement |
+
+The accuracy floor makes the first two rows a fair comparison of software on identical hardware:
+a 6.4-fold difference comes from the format, the kernels and speculative decoding together, and
+cannot be credited to quantization alone.
+
+**MLPerf Client** went through two releases. Version 2.0 arrived in August 2026, and
+[version 2.5](https://mlcommons.org/2026/12/mlperf-client-v2-5/) on 2 December added Qwen3.8-27B, a 35B mixture-of-experts model, Gemma 4 E4B
+and an image-generation test, with paths for Qualcomm NPUs and for Apple silicon through MLX and
+Metal.
 
 ![Benchmark suite coverage across dimensions](../assets/charts/15_benchmark_coverage.png)
 
@@ -75,7 +101,7 @@ standardized way, which is a real gap.
 
 | Benchmark | Run by | Coverage | Quantization treatment | Credibility |
 |---|---|---|---|---|
-| MLPerf Inference | MLCommons | DC/edge vision, LLM, rec | Allowed, accuracy-constrained | High (standardized) |
+| MLPerf Inference | MLCommons | DC/edge vision, LLM, RAG, edge agents | Allowed, accuracy-constrained | High (standardized) |
 | MLPerf Mobile | MLCommons | Mobile NPU vision/genAI | Central (mobile is quantized) | High |
 | MLPerf Tiny | MLCommons | tinyML/MCU | INT8 central | High (for niche) |
 | MLPerf Client | MLCommons | AI-PC | Central | High (newer) |
@@ -95,24 +121,39 @@ database flags so many claims. The gaps:
   perplexity/task measurements, but the group sizes, calibration sets, and configurations vary (Section
   05's comparability problem), making cross-method comparison imperfect.
 - **Incomplete hardware coverage.** MLPerf submission is voluntary, so not all vendors submit all tracks
-  — Apple, notably, does not participate in MLPerf, so its silicon cannot be compared apples-to-apples
-  with the Android vendors (part of why Section 08 carries so many confidence flags). This leaves gaps
-  in the cross-vendor comparison.
+  — Apple does not submit results or appear among the contributors we found. Its Macs can now run MLPerf Client, so third parties can measure them, but there is no equivalent for the iPhone's Neural Engine. This leaves gaps in the cross-vendor comparison.
 - **Vendor benchmarks dominate the discourse.** In the absence of comprehensive independent benchmarks,
   vendor-produced numbers (TOPS, throughput claims, favorable demos) fill the vacuum, and these are the
   unverified claims the database flags. The chart below illustrates the problem.
 
-![Representative on-device LLM decode throughput](../assets/charts/15_representative_results.png)
+![Gemma 4 E2B decode and prefill speed across devices, published by Google](../assets/charts/15_representative_results.png)
 
-**Note the chart's explicit warning:** the values shown are *illustrative placeholders, not measured or
-independently-verified results*. This is deliberate — it demonstrates the problem. Credible,
-independent, apples-to-apples on-device LLM throughput comparisons across the major SoCs are *not*
-readily available (the vendors publish their own favorable numbers under their own conditions, which are
-not comparable), so any chart purporting to compare them would either use vendor claims (unreliable) or
-illustrative placeholders (as here, clearly labeled). The honest position is that the field lacks the
-standardized, independent on-device-LLM benchmarks that would allow trustworthy cross-vendor comparison,
-and presenting fabricated-looking precise numbers would be misleading. This gap is a real limitation of
-the current benchmark landscape and a key reason vendor claims cannot be taken at face value.
+The July 2026 edition showed invented placeholder values here, labelled as such. They have
+been replaced with measurements that [Google publishes for one model](https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm): Gemma 4 E2B, in its
+mixed 2/4/8-bit format, running in LiteRT-LM with 1,024 prompt tokens and 256 generated tokens.
+One model, one runtime and one tester make the devices comparable with each other, although
+Google is not a neutral party ⚠️.
+
+| Device | Back end | Prefill (tok/s) | Decode (tok/s) |
+|---|---|---|---|
+| Galaxy S26 Ultra | GPU | 3,808 | 52.1 |
+| Galaxy S26 Ultra | CPU | 557 | 46.9 |
+| iPhone 17 Pro | GPU | 2,878 | 56.5 |
+| iPhone 17 Pro | CPU | 532 | 25.0 |
+| MacBook Pro M4 Max | GPU | 7,835 | 160.2 |
+| M4 Pro | Neural Engine | 6,746 | 54.8 |
+| Dragonwing IQ-8275 | NPU | 3,747 | 31.7 |
+| Intel Lunar Lake | GPU | 3,751 | 48.4 |
+| Jetson Orin Nano | GPU | 1,142 | 24.2 |
+| Raspberry Pi 5 | CPU | 133 | 7.6 |
+
+The data illustrates the roofline argument of Section 06. Moving from CPU to GPU on the Galaxy
+raises prefill almost sevenfold but decode by only 11%, because decode is limited by memory
+bandwidth, which both engines share. The Neural Engine and Dragonwing runs used a longer
+4,096-token context, so they are not strictly comparable with the rest.
+
+What still does not exist is an independent benchmark that measures the phone NPUs of Sections
+08–10 on the same quantized LLM.
 
 ## Format standardization: ONNX and the OCP formats
 
@@ -123,9 +164,8 @@ On the standards (interoperability) side, two efforts are central:
   Section 06) is the closest to a standard way to *represent* a quantized model for exchange. ONNX Runtime
   and its execution providers operationalize this across hardware. The ONNX quantization spec has matured
   but remains imperfectly and inconsistently supported across vendor compilers (Section 06's exchange-
-  format problem), so it eases but does not eliminate the fragmentation.
-- **OCP microscaling (MX) formats.** The Open Compute Project's standardization of the MX formats (MXFP8,
-  MXFP6, MXFP4, MXINT8, Section 04) is the most significant *numeric-format* standardization, backed by
+  format problem), so it eases but does not eliminate the fragmentation. The specification keeps pace with practice at the low end: ONNX now defines [2-bit integer types](https://onnx.ai/onnx/technical/int2.html) as well as 4-bit integers and floats. Separately, the IEEE P3109 working group's standard for 8-bit and smaller machine-learning floats was still a draft at the end of 2026.
+- **OCP microscaling (MX) formats.** The Open Compute Project's standardization of the MX formats (MXFP8, MXFP6, MXFP4, MXINT8, Section 04; [version 1.1.0](https://www.opencompute.org/wp-content/uploads/2026/10/OCP_MicroXcaling_Spec_v1.1.0.pdf) is dated October 2026) is the most significant *numeric-format* standardization, backed by
   nearly all major vendors (AMD, Arm, Intel, Meta, Microsoft, NVIDIA, Qualcomm). By standardizing the
   block-floating-point formats — the numeric types themselves — the OCP effort provides a rare point of
   cross-vendor agreement that could consolidate the sub-8-bit format landscape (Section 14). The OCP FP8
@@ -228,9 +268,7 @@ TOPS number tells you almost nothing about how fast it will run your actual quan
 comparing two vendors' TOPS is nearly meaningless. What matters instead is memory bandwidth (for the
 memory-bound LLM case), native precision support, achieved throughput at a real accuracy bar (MLPerf),
 and on-device measurement of the actual workload. This is why the database flags every TOPS claim, why
-Section 06 emphasized memory bandwidth over TOPS, and why the "representative results" chart above uses
-clearly-labeled illustrative values rather than pretending to a precision the available data does not
-support. TOPS is the single most over-cited and least-useful number in the edge-AI marketing landscape,
+Section 06 emphasized memory bandwidth over TOPS, and why the device chart above reports tokens per second on one model rather than TOPS. TOPS is the single most over-cited and least-useful number in the edge-AI marketing landscape,
 and understanding why is essential to reading vendor claims critically.
 
 ## A brief history of AI benchmarking
@@ -331,7 +369,7 @@ Beyond the formal standards bodies (MLCommons, OCP, the ONNX community), quantiz
 **de-facto standards** set by the community and the dominant tools, which deserve recognition. **GGUF**
 (llama.cpp) is a de-facto standard distribution format for local quantized LLMs — not blessed by a
 standards body but universally adopted by the local-LLM ecosystem (Sections 02, 05). **The reference
-method implementations** (AutoGPTQ, AutoAWQ, bitsandbytes, the Hugging Face quantization backends) are
+method implementations** (GPTQModel, LLM Compressor, bitsandbytes, the Hugging Face quantization backends) are
 de-facto standard tools that define how quantization is done in practice. **lm-evaluation-harness** is
 the de-facto standard for LLM-quality evaluation. **Hugging Face's model hub** conventions (how quantized
 models are packaged and documented) are de-facto standards for distribution. These community/de-facto

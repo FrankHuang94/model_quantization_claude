@@ -16,7 +16,7 @@ this field.
 
 ![Database methodology: how the reference's claims are graded](../assets/charts/17_methodology_distribution.png)
 
-The distributions above show how the 92 master-database entities are graded. The **maturity** distribution
+The distributions above show how the 114 master-database entities are graded. The **maturity** distribution
 is weighted toward production-shipped (a large deployed core) with smaller sdk-limited and research-only
 sets (the frontier). The **confidence** distribution spans official-spec and sdk-docs (documented facts),
 paper (peer-reviewed claims), press (self-reported, lower confidence), and inferred (deduced) — reflecting
@@ -28,10 +28,9 @@ that different entity types warrant different evidentiary treatment.
   Verifiable in shipping products. *Example:* INT8 PTQ, 4-bit weight-only LLM quantization, the shipping
   NPUs.
 - 🟡 **sdk-limited** — Available in an SDK, toolkit, or research codebase, but with limited or unverified
-  production adoption. The capability exists in tooling; broad deployment is unproven. *Example:* QuIP#
-  2-bit, MXFP4, HQQ.
+  production adoption. The capability exists in tooling; broad deployment is unproven. *Example:* QuIP# 2-bit, HQQ, ternary LLMs.
 - 🔴 **research-only** — Demonstrated in papers or prototypes; not packaged for general deployment.
-  *Example:* BitNet, QuaRot/SpinQuant, binary networks.
+  *Example:* QuaRot/SpinQuant, binary networks.
 
 ### The confidence taxonomy
 
@@ -85,11 +84,7 @@ comparisons as fact — the credible data for such comparisons largely does not 
 
 Per the reference's cross-cutting requirements, every comparison table aims for enough entries to be
 genuinely useful, and where a category cannot support a full table (sparse public data, a genuinely small
-category), that is stated explicitly rather than padded. The illustrative charts (e.g., the accuracy-vs-
-bitwidth curves, the representative-throughput chart in Section 15) are labeled as illustrative where they
-use directional rather than measured values, precisely because the measured cross-vendor data is often
-unavailable — presenting fabricated-looking precise numbers would violate the reference's honesty
-standard.
+category), that is stated explicitly rather than padded. Charts in Sections 03, 04 and 07 that show directional rather than measured values say ILLUSTRATIVE in their titles, and scores that reflect this reference's judgement are labelled as editorial. The device-speed chart in Section 15 and the method charts in Section 05 use published measurements. Illustrative values are used only where comparable measurements do not exist.
 
 ## Glossary of quantization and edge-inference terms
 
@@ -131,6 +126,7 @@ navigability.
 |---|---|
 | **PTQ** | Post-training quantization; quantizing a trained model with at most a small calibration set, no retraining. |
 | **QAT** | Quantization-aware training; inserting simulated quantization during training so the model adapts. |
+| **First-party quantization** | Quantization done by the organisation that trained the model, usually with QAT, and released as the official low-bit version. |
 | **Straight-through estimator (STE)** | Treating the non-differentiable rounding as the identity in the backward pass, enabling gradient flow through quantization in QAT. |
 | **Fake quantization** | Quantize-then-dequantize operators inserted in the training graph so the model sees quantization error while staying in float. |
 | **Error compensation** | Adjusting not-yet-quantized weights to absorb the error from quantizing others (the GPTQ / Optimal Brain Surgeon mechanism). |
@@ -145,7 +141,9 @@ navigability.
 | **INT8 / INT4 / INT2** | Signed/unsigned integer formats with 256 / 16 / 4 uniform levels respectively. |
 | **FP16 / BF16** | 16-bit floats; FP16 (5-exp/10-mant) favors precision, BF16 (8-exp/7-mant) favors range (training). |
 | **FP8 (E4M3 / E5M2)** | 8-bit floats; E4M3 more precision, E5M2 more range; OCP-standardized. |
-| **FP4 (E2M1)** | 4-bit float; 16 values with floating-point spacing; frontier format. |
+| **FP4 (E2M1)** | 4-bit float; 16 codes with floating-point spacing; used through block formats such as MXFP4 and NVFP4. |
+| **NVFP4** | NVIDIA's block format: E2M1 values in blocks of 16 with an FP8 scale per block and one scale per tensor. Not part of the OCP standard. |
+| **HiF8** | Huawei's 8-bit float for Ascend 950, whose split between exponent and mantissa varies with magnitude. |
 | **NF4 (NormalFloat4)** | Non-uniform 4-bit format with levels at normal-distribution quantiles; from QLoRA. |
 | **Block floating point (BFP)** | A block of low-precision values sharing a common scale/exponent. |
 | **Microscaling (MX) formats** | OCP-standardized block-FP formats (MXFP4/6/8, MXINT8) with a shared scale per 32-element block. |
@@ -162,6 +160,7 @@ navigability.
 | **Requantization** | Narrowing the wide accumulator back to the next layer's low-precision input via a fixed-point multiply-and-shift. |
 | **Roofline model** | A performance model plotting attainable throughput vs. arithmetic intensity, distinguishing memory-bound from compute-bound. |
 | **Memory-bound / compute-bound** | Whether a workload is limited by memory bandwidth (LLM decode) or compute throughput (vision, prefill). |
+| **Neural Accelerator (Apple)** | Matrix-multiply hardware inside each GPU core (since A19 Pro and M5) and CPU core (A20 Pro), separate from the Neural Engine. |
 | **KV cache** | The stored keys and values for past tokens in attention; a dominant memory consumer at long context; quantizable. |
 | **Fallback** | When a runtime cannot execute an operator/precision on the NPU and offloads to CPU/GPU, incurring a penalty. |
 | **In-memory / compute-in-memory (CIM)** | Computing matrix operations inside or adjacent to the memory array to avoid data movement; inherently low-precision. |
@@ -188,6 +187,7 @@ navigability.
 | **SmoothQuant migration** | Scaling activation channels down and weight channels up to move quantization difficulty from activations to weights. |
 | **Salient weights** | The weights connected to high-magnitude activation channels, which AWQ protects. |
 | **Double quantization** | Quantizing the quantization scales themselves to reduce metadata overhead (QLoRA). |
+| **Mixture of experts (MoE)** | A model whose layers hold many expert sub-networks, of which a router activates a few per token or per prompt; weights dominate memory, so experts are often quantized hardest. |
 | **Speculative decoding** | Using a small draft model to propose tokens verified by the large model, accelerating generation; composes with quantization. |
 | **lm-evaluation-harness** | The de-facto standard tool for evaluating LLM quality (including quantized) across task suites. |
 | **Effective bits** | The true bits-per-weight including scale/metadata overhead, distinct from the nominal bit-width. |
@@ -210,9 +210,7 @@ A note on construction, for transparency about the reference's provenance and li
 compiled from public sources: vendor specifications and platform briefs (for the chipmaker capabilities),
 SDK and tooling documentation (for the frameworks), peer-reviewed papers and their open-source releases
 (for the methods and research), standards documents (OCP, ONNX, MLPerf), and public reporting (for the
-startups and funding). Fast-moving facts (current-generation silicon, recent startup funding) were
-verified against current sources where possible, and flagged with appropriate confidence where
-verification was incomplete. The reference reflects the state of the field as of its generation date and
+startups and funding). Fast-moving facts were rechecked in December 2026 against vendor documents, papers and press reports, which are linked where they are used. That review found errors in the July 2026 edition, including invented figures; they are listed in the [changelog](../CHANGELOG.md). Passages without a link have not all been rechecked. The reference reflects the state of the field as of its generation date and
 is a *snapshot* — the fast-moving details (frontier-format status, startup funding, latest silicon) will
 age, while the structural analysis (the techniques, the co-design principles, the ecosystem's shape) is
 more durable. The reference's *selection* favors impact and prominence over exhaustive completeness (the
@@ -229,8 +227,8 @@ that matter to a given decision.
 
 Two organizing principles run through the entire reference and are worth stating explicitly as a reading
 key. First, the **production-versus-frontier distinction**: throughout, the reference distinguishes what is
-deployed at scale (INT8, 4-bit weight-only, the shipping silicon) from what is demonstrated but not yet
-deployable (sub-4-bit, W4A4, native training, novel compute), because conflating them is the field's most
+deployed at scale (INT8, 4-bit weight-only, first-party 2-bit models, the shipping silicon) from what is demonstrated but not yet
+deployable (post-training sub-4-bit, integer W4A4, large native ternary models, novel compute), because conflating them is the field's most
 common error, and the maturity tags encode this distinction on every claim. Second, the **co-design
 thesis**: the reference argues repeatedly that quantization in 2026 is not a pure-software problem but a
 negotiation among the algorithm, the numeric format, the compiler, and the silicon — that the accuracy and
@@ -245,7 +243,7 @@ to carry away from the document as a whole.
 ## How to cite and use this reference
 
 This reference is a compiled technical database drawing on public specifications, SDK documentation,
-academic papers, standards documents, and vendor announcements, generated 2026-07-23. It should be used as
+academic papers, standards documents, and vendor announcements, first generated on 2026-07-23 and updated on 2026-12-29. It should be used as
 an orientation and index, with the confidence and maturity tags guiding how much weight to place on each
 claim, and with current primary sources consulted for fast-changing details (silicon roadmaps, startup
 funding, frontier-format status). Where the reference flags a claim as vendor-asserted, inferred, or

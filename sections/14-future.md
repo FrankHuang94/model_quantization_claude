@@ -11,20 +11,30 @@
 
 ## The shape of the projection
 
-The safest forward-looking statement is that the patterns of the past decade will continue: the
-production bit-width floor will keep descending, the research frontier will stay a few bits ahead, and
-the binding problem will remain the accuracy-deployability gap at the frontier while the solved regimes
-(INT8, 4-bit weight-only) stay stable and ubiquitous.
+The safest forward-looking statement is that the patterns of the past decade will continue: what model owners ship in their own products will stay ahead of what everyone else can do
+to a finished checkpoint, the gap between the two will narrow, and the solved regimes (INT8,
+4-bit weight-only) will stay stable and ubiquitous.
 
 ![Projected descent of the production bit-width frontier](../assets/charts/14_bitwidth_projection.png)
 
-The projection chart extrapolates the production LLM-weight bit-width floor: historically 16→8→4 bits
-by 2023, and speculatively descending toward 3, 2.5, and perhaps 2 bits by 2030 as the sub-4-bit
-methods mature. The shaded uncertainty band and dashed line emphasize that the post-2026 trajectory is
-speculative — whether 2-bit becomes a *general* production floor by 2030 depends on research progress
-(closing the accuracy gap), kernel maturation (fast decode), and hardware support, none guaranteed. The
-more confident claim is directional: the floor will keep descending, just as it has, with the pace set
-by hardware and tooling rather than algorithms alone.
+The chart separates two floors that the July 2026 edition had merged. The amber line is the lowest average weight precision an owner has *shipped* in its own on-device model: Apple's 3.7
+bits in 2024 and 2 bits in 2025, joined by Google's INT2/INT4 mix in 2026. The blue line is the precision at which third parties routinely quantize a model they did not train, which has
+been 4 bits since 2023. Its dashed projection toward 3 bits by 2030, with a range from 4 down to 2, is speculative ⚠️ and
+depends on better post-training methods, on kernels, and on hardware support.
+
+### How the July 2026 projections have fared
+
+| July projection | December 2026 | Verdict |
+|---|---|---|
+| 2-bit may become viable for large models by ~2030 | Apple had shipped 2-bit weights in a ~3B model in 2025; Gemma 4 E2B followed | Wrong: already true, and in *small* models |
+| FP4/MXFP4 mainstream on edge 2026–28 | Jetson Thor yes; no phone NPU | On track, phones lagging |
+| Quantization-native models at scale 2027–30 | Conversions up to 27B (PrismML); no large from-scratch model | Open |
+| Rotation-based W4A4 in production 2026–28 | NVFP4 shipped without rotation | Different route won |
+| Tooling consolidation | Modular → Qualcomm; llama.cpp team → Hugging Face; AutoAWQ retired | Under way |
+| Low-precision training grows | Nemotron 3 Super and Ultra pre-trained in NVFP4 | Faster than expected |
+
+The first row is the lesson. The projection extrapolated from post-training methods and missed
+that training had already changed the answer.
 
 A methodological note frames the whole section. Forecasting a field that moved from "INT8 is hard" to
 "2-bit is demonstrated and FP4 hardware ships" in roughly three years (Section 02) is inherently
@@ -40,37 +50,35 @@ through-line.
 ![Anticipated adoption timeline of emerging quantization technologies](../assets/charts/14_adoption_timeline.png)
 
 The adoption-timeline chart lays out anticipated production-adoption windows for the emerging
-technologies this section discusses (all ⚠️ speculative): FP4/MXFP4 going mainstream on edge, rotation
-methods reaching production for W4A4, 2-bit codebook methods getting fast kernels, quantization-native
-models scaling, diffusion/multimodal edge quantization maturing, in-memory compute reaching products,
-tooling consolidating around MX/MLIR, and automated hardware-aware quantization arriving. These windows
+technologies this section discusses (all ⚠️ speculative): vendor-trained 2-bit models spreading across phone platforms, FP4 arithmetic reaching
+phone NPUs, 4-bit activations through FP4-class formats, post-training 2-bit methods gaining NPU
+kernels, large natively ternary models, diffusion and multimodal quantization maturing,
+in-memory compute at volume, tooling consolidating around MX and MLIR, and automated
+hardware-aware quantization. These windows
 are informed estimates, not commitments, and the actual timing will depend on the research and
 engineering progress discussed below.
 
 ## Sub-4-bit quantization: from frontier to (partial) production
 
-The most consequential near-term question is whether **sub-4-bit quantization** — 3-bit and 2-bit —
-crosses from research frontier to production default, and the likely answer is a qualified, gradual yes.
-The pieces are converging: the accuracy methods exist (QuIP#, AQLM for 2-bit; rotation methods for
-W4A4), the hardware is arriving (Qualcomm's INT2, NVIDIA's FP4, the MX formats), and the memory pressure
+**Sub-4-bit weights** have already crossed into production for organisations that train their
+own models. The open question is whether they become practical for everyone else, and the likely
+answer is a qualified, gradual yes.
+The pieces are converging: the accuracy methods exist (QAT for owners; QuIP# and AQLM for everyone else), the hardware is arriving (Qualcomm's INT2, MediaTek's ternary mode, NVIDIA's FP4, the MX formats), and the memory pressure
 (fitting ever-larger models on-device) creates demand. The gating factors are (1) closing the remaining
 accuracy gap at 2-bit for hard tasks (reasoning, code), where current methods still lose meaningful
 capability; (2) fast kernels for the codebook methods, whose decode complexity currently limits
-throughput; and (3) the model-size interaction (Section 07) — 2-bit works better on larger models, so
-2-bit may become viable for large models before small ones. The likely trajectory: 3-bit becomes a
+throughput; and (3) availability — whether more labs follow Google in publishing QAT checkpoints, which would remove the need for post-training 2-bit methods altogether. The likely trajectory: 3-bit becomes a
 practical option for memory-constrained deployments in the near term, and 2-bit becomes viable for
 large models where the memory pressure justifies the accuracy cost and the kernels mature, but a
-*general* 2-bit production floor (all models, all tasks) remains uncertain within the 5-year window. The
-more confident claim is that sub-4-bit moves from "research-only" to "used where memory forces it,"
-expanding its production footprint without necessarily becoming the universal default — the same
-gradual-adoption pattern INT4 followed, but harder because the accuracy cliff below 4 bits is steeper.
+*general* 2-bit production floor (all models, all tasks) remains uncertain within the 5-year window. The more confident claim is that the share of on-device inference running on 2-bit weights
+will grow, because Apple and Google distribute such models themselves, while hand-quantized
+models stay at 4 bits for longer.
 
 ## Extreme and binary quantization revival via native training
 
 The **quantization-native training** direction (BitNet lineage, Section 05/12) is the wildcard that
 could reshape the field. If training models to be natively low-precision (ternary, or even binary)
-scales to frontier sizes and holds on hard tasks, it would change the paradigm: post-training
-quantization becomes unnecessary for models trained that way, and the extreme-low-bit regimes (1-1.58
+scales to frontier sizes and holds on hard tasks, it would change the paradigm: post-training quantization becomes unnecessary for models trained that way, and the extreme-low-bit regimes (1-1.58
 bits) that failed as post-training compression become viable as native architectures. The appeal is
 substantial — ternary/binary models have matmul-free, addition-dominant compute that is dramatically
 more energy-efficient and enables radically simpler (and cheaper) hardware, including custom accelerators
@@ -78,7 +86,11 @@ and in-memory compute (Section 13). The open questions are equally substantial a
 native low-bit training scales to the largest models, whether it holds on reasoning and other hard
 capabilities, whether the training is stable and efficient, and whether the ecosystem (which is built
 around post-training quantization of standard models) would adopt a fundamentally different training
-paradigm. The likely near-term outcome: quantization-native training continues as an active,
+paradigm. Two developments in 2026 sharpened the question. PrismML released ternary *conversions* of
+models as large as 27B parameters and reported keeping 98% of the original's score, which, if
+independent tests confirm it, would make training from scratch unnecessary ⚠️. And MediaTek
+shipped a phone NPU with a BitNet mode, so the hardware argument no longer depends on future
+chips. The likely near-term outcome: quantization-native training continues as an active,
 closely-watched research program with growing but not yet frontier-scale demonstrations, and its
 production impact within 5 years is uncertain — it could remain a research curiosity, or it could be the
 beginning of a paradigm shift, and which is genuinely unknown (⚠️ high uncertainty). It is the direction
@@ -109,8 +121,7 @@ The deepest trend, continuing the co-design thesis of Section 06, is the further
 quantization with hardware and architecture**. Three sub-trends:
 
 - **Hardware-aligned formats become the norm.** The microscaling (MX) formats (MXFP4, MXFP8), which bake
-  per-group quantization into the numeric type, will likely become the standard sub-8-bit hardware
-  numerics as silicon adopts them (NVIDIA already, mobile vendors following). This closes the
+  per-group quantization into the numeric type, will likely become the standard sub-8-bit hardware numerics as silicon adopts them (NVIDIA, AMD and Huawei already; mobile vendors not yet). NVIDIA's own variant, NVFP4, is a rival inside the same family, and most published 4-bit-float models of 2026 use one or the other. This closes the
   algorithm-hardware gap by making the hardware natively understand the quantization structure, and it
   will simplify the stack (the algorithm targets the hardware's native format rather than managing scales
   separately). Expect MX formats to spread across edge silicon and become a primary target.
@@ -195,12 +206,13 @@ providing a forward-looking research-and-development map (⚠️ associations ar
 
 | Open problem | Status | Who is addressing it |
 |---|---|---|
-| Lossless 2-bit on hard tasks | Research frontier | Cornell (QuIP#), IST Austria (AQLM), MIT, others |
+| Lossless 2-bit on hard tasks, post-training | Research frontier | Cornell (QuIP#), IST Austria (AQLM), MIT, others |
+| Independent verification of 2-bit and ternary models | Neglected | Nobody systematically; community testers |
 | Fast kernels for codebook methods | Systems open problem | IST Austria (Marlin lineage), NVIDIA, community |
 | Production-grade W4A4 | Emerging | Meta (SpinQuant), academic rotation-method groups |
-| Quantization-native training at scale | High-uncertainty research | Microsoft (BitNet), others |
+| Quantization-native training at scale | High-uncertainty research | Microsoft (BitNet), PrismML (conversion), others |
 | Diffusion/multimodal edge quant | Maturing | MIT HAN Lab, vendor labs, academic groups |
-| Long-context KV-cache quant | Active | Berkeley (KVQuant), KIVI groups, serving vendors |
+| Long-context KV-cache quant | Active | Google (TurboQuant), Berkeley (KVQuant), Rice (KIVI), serving vendors |
 | Theory of outliers | Open | Academic theory groups (Cornell, others) |
 | Low-precision training (FP8/FP4) | Active | NVIDIA, model labs, academic |
 | Automated hardware-aware quant | Emerging | Tooling vendors, startups (Deci-lineage), OSS |
@@ -219,9 +231,9 @@ below gives conservative, likely, and optimistic scenarios for key questions (�
 
 | Question (by ~2030) | Conservative | Likely | Optimistic |
 |---|---|---|---|
-| General production LLM-weight floor | 4-bit | 3-bit | 2-bit |
-| 2-bit for large models | Niche | Memory-forced use | Common |
-| W4A4 (weight+activation) | Research | Production for some | Standard |
+| Floor for third-party (post-training) quantization | 4-bit | 3-bit | 2-bit |
+| Vendor-trained 2-bit on-device models | Apple and Google only | Most phone platforms | Default for open small models |
+| 4-bit activations on phones | None | FP4 on flagships | Standard |
 | Quantization-native models | Research curiosity | Growing niche | Paradigm shift begun |
 | MX formats on edge | Emerging | Standard sub-8-bit | Dominant |
 | On-device diffusion quant | INT8 | Sub-8-bit viable | Efficient + high-quality |
@@ -266,7 +278,7 @@ that quantization addresses — an agent running continuously must be efficient,
 essential. They involve *long context* (maintaining state across an interaction), amplifying the KV-cache
 quantization importance (Section 05). And on-device agents (the privacy-and-latency-favored form) must
 fit and run efficiently on the device, requiring aggressive quantization. The vendors have already begun
-framing their silicon around agentic AI (Qualcomm's 8 Elite Gen 5 agentic framing, Section 09), and the
+framing their silicon around agentic AI (Qualcomm's and MediaTek's 2026 launches were both built around agents, Sections 09–10), and the
 trend will likely intensify: as agentic AI becomes prominent, the demand for efficient sustained
 on-device inference — enabled by quantization — will grow, driving both more aggressive quantization and
 better KV-cache/long-context quantization. Agentic AI is thus a likely catalyst for the next phase of
@@ -300,8 +312,7 @@ by quantization — is well-motivated.
 The hardware side of the roadmap involves the continued evolution of NPUs and the possible mainstreaming
 of novel compute. Expect NPUs to (⚠️ speculative): add native support for the frontier formats (FP4/
 MXFP4 spreading from flagship to mainstream, possibly MXFP6/MXINT8, and refined sub-4-bit integer);
-increase memory bandwidth (the binding constraint for LLM decode, Section 06) via faster memory (LPDDR6
-and beyond) and better integration; add more transformer-specific hardware (the softmax/layernorm/KV-cache
+increase memory bandwidth (the binding constraint for LLM decode, Section 06) via faster memory (LPDDR6 arrived in 2026 flagships) and better integration; add more transformer-specific hardware (the softmax/layernorm/KV-cache
 primitives AMD's XDNA2 pioneered becoming standard); and grow in raw capability (the TOPS race
 continuing, though TOPS remains a poor metric). The more speculative hardware evolution is the
 **mainstreaming of in-memory compute** (Section 13) — if the startups (d-Matrix, EnCharge) and the
@@ -318,8 +329,7 @@ mainstream silicon over the window, following the diffusion pattern the whole da
 ## Low-precision training as the next frontier
 
 While this database centers on inference quantization, a major forward trend is **low-precision
-*training*** — training models in FP8 and, increasingly, FP4 (Section 03/04). NVIDIA's Blackwell
-demonstrated FP4 training in the data center, and the trend will likely continue: as training costs
+*training*** — training models in FP8 and, increasingly, FP4 (Section 03/04). NVIDIA has now used it at full scale: [Nemotron 3 Super](https://arxiv.org/abs/2604.12374) was pre-trained in NVFP4 on 25 trillion tokens and the 550B-parameter [Nemotron 3 Ultra](https://arxiv.org/pdf/2606.15007) on 20 trillion. We found no independent group reporting the same. The trend will likely continue: as training costs
 dominate AI economics, training in lower precision to reduce cost and energy becomes attractive, and the
 numerics of low-precision training (stochastic rounding, loss scaling, mixed precision, the FP4/FP8
 formats) are an active research area. This matters for the edge/inference story in two ways. First,
@@ -461,16 +471,13 @@ evolution will need to support.
 
 Because this section is inherently speculative, it is worth explicitly grading the confidence of its
 main predictions, applying the database's confidence discipline to the forward view. **High confidence**
-(structural forces well-established): the production bit-width floor will keep descending; the solved
-regimes (INT8, 4-bit weight-only) will remain stable and ubiquitous; the co-design trend (quantization
+(structural forces well-established): the solved regimes (INT8, 4-bit weight-only) will remain stable and ubiquitous; the co-design trend (quantization
 merging with hardware/architecture) will intensify; energy and cost pressures will keep quantization
 strategically central; multimodal/diffusion edge quantization will mature; and democratization will
-continue. **Medium confidence** (likely but with real uncertainty): MX formats becoming the standard
-sub-8-bit edge numeric; tooling consolidation around standards; automated hardware-aware quantization
+continue. **Medium confidence** (likely but with real uncertainty): vendor-trained 2-bit models spreading beyond Apple and Google; MX-style formats becoming the standard sub-8-bit edge numeric; tooling consolidation around standards; automated hardware-aware quantization
 arriving; 3-bit becoming a practical production option; agentic AI driving sustained-inference
 quantization demand. **Low confidence / high uncertainty** (genuine wildcards): quantization-native
-training scaling to change the paradigm; a general 2-bit production floor by 2030; in-memory compute
-mainstreaming; and the specific timing of any of these. This confidence grading is important because it
+training scaling to change the paradigm; post-training 2-bit becoming a safe default by 2030; in-memory compute mainstreaming; and the specific timing of any of these. This confidence grading is important because it
 distinguishes the well-supported directional claims (the field will keep descending and co-designing)
 from the genuinely uncertain specific predictions (whether 2-bit or native training breaks through). The
 honest forward view leans on the high-confidence structural claims, treats the medium-confidence ones as
@@ -486,8 +493,7 @@ past has repeatedly outpaced its own forecasts.
 
 ## Synthesis
 
-The next 3–5 years of quantization will likely see the production bit-width floor continue descending
-(toward 3-bit generally, 2-bit for large models where memory forces it), the maturation of quantization
+The next 3–5 years of quantization will likely see vendor-trained 2-bit models spread while third-party quantization moves slowly from 4 bits toward 3, the maturation of quantization
 for diffusion and multimodal models on edge, the spread of hardware-aligned MX formats that merge
 quantization with the numeric type, the possible (but uncertain) rise of quantization-native training,
 and a consolidation of the fragmented tooling landscape around standards (MX, MLIR) and automation. The
@@ -504,8 +510,7 @@ frontier will keep moving.
 
 To distill the forward view into a single actionable frame: the reader planning for the next few years
 should treat 4-bit weight-only plus quantized KV cache as the stable, safe foundation that will not go
-away and will only improve; should watch the MX formats and the rotation/W4A4 methods as the most likely
-next production additions; should track quantization-native training and in-memory compute as the
+away and will only improve; should prefer a vendor's QAT checkpoint wherever one exists; should watch FP4-class formats reaching phone NPUs as the most likely next production addition; should track quantization-native training and in-memory compute as the
 high-uncertainty wildcards that could reshape the field if they break through; and should expect the
 tooling to consolidate and automate, easing the fragmentation tax over time. The convergence of the
 energy driver, the agentic-AI driver, the on-device-personalization trend, the democratization

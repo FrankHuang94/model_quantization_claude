@@ -5,23 +5,22 @@
 > the *silicon* startups (edge AI accelerators and in-memory-compute chips) whose
 > value proposition is intimately tied to low-precision quantized execution. Funding
 > figures are approximate and drawn from public reporting (⚠️ funding amounts and
-> stages change; treat as directional). The section covers 15 companies across three
-> categories, with a competitive table and funding analysis.
+> stages change; treat as directional). The section covers 22 companies across three
+> categories, with a competitive table and funding analysis. Statuses were rechecked in
+> December 2026; ten of the entries in the July edition had changed or were wrong.
 
 ## Orientation: three kinds of quantization startup
 
 The startups in this space cluster into three categories, distinguished by *what* they sell:
 
 1. **Compression/optimization software** — companies whose product is tooling that quantizes,
-   prunes, distills, and optimizes models for efficient deployment (Neural Magic, Deci, Multiverse,
-   Pruna, Nota, Deeplite, Latent AI). Their value is making models smaller and faster via software.
+   prunes, distills, and optimizes models for efficient deployment (Multiverse, PrismML, Pruna, Nota, Latent AI, Embedl, and the acquired Neural Magic, Deci, Deeplite, OctoAI and Modular). Their value is making models smaller and faster via software.
 2. **In-memory / novel-compute inference chips** — companies building silicon that attacks the
    data-movement bottleneck (Section 06) with in-memory or analog compute, inherently low-precision
-   and thus quantization-dependent (d-Matrix, EnCharge, Axelera, Rain, Mythic). Their value is a
+   and thus quantization-dependent (d-Matrix, EnCharge, Axelera, Mythic, and formerly Rain and Untether). Their value is a
    fundamentally more efficient hardware substrate for quantized inference.
 3. **Edge AI accelerators** — companies building dedicated edge-inference chips (not in-memory but
-   conventional NPU/accelerator designs) optimized for quantized models (Hailo, SiMa.ai, Kneron,
-   Femtosense). Their value is efficient edge silicon for quantized vision/AI.
+   conventional NPU/accelerator designs) optimized for quantized models (SiMa.ai, Kneron, Quadric, Femtosense, and Hailo until its 2026 acquisition). Their value is efficient edge silicon for quantized vision/AI.
 
 All three depend on quantization: the software companies *do* quantization, and the hardware companies
 *execute* quantized models (in-memory compute is intrinsically low-precision, and edge accelerators
@@ -35,10 +34,10 @@ flowchart TD
     STACK[AI-infrastructure stack] --> SILICON[Silicon layer]
     STACK --> OPT[Model-optimization layer]
     STACK --> SERVE[Serving layer]
-    SILICON --> HW1[In-memory / novel-compute chips<br/>d-Matrix · EnCharge · Axelera · Rain · Mythic]
-    SILICON --> HW2[Edge AI accelerators<br/>Hailo · SiMa.ai · Kneron · Femtosense]
+    SILICON --> HW1[In-memory / novel-compute chips<br/>d-Matrix · EnCharge · Axelera · Mythic]
+    SILICON --> HW2[Edge AI accelerators<br/>SiMa.ai · Kneron · Quadric · Hailo → Microchip]
     SILICON -. competes with .-> INC1[Incumbent silicon<br/>NVIDIA · SoC NPUs]
-    OPT --> SW1[Compression software<br/>Multiverse · Pruna · Deci · Neural Magic · Nota]
+    OPT --> SW1[Compression software<br/>Multiverse · PrismML · Pruna · Nota]
     OPT -. pressured by .-> OSS[Open-source quant ecosystem]
     SERVE --> SV1[Cost-efficient inference services<br/>Together · Fireworks]
     SERVE -. competes with .-> INC2[Cloud providers]
@@ -55,22 +54,42 @@ three layers.
 A note on scope and confidence: the startup landscape moves fast — funding rounds, acquisitions,
 pivots, and shutdowns happen continually — so the figures and statuses here are a snapshot from public
 reporting as of the generation date, flagged accordingly (⚠️), and should be verified against current
-sources for any decision. The selection of 15 companies is representative rather than exhaustive; the
+sources for any decision. The selection of 22 companies is representative rather than exhaustive; the
 space includes many more startups (especially in China, less visible in Western reporting, and in the
-long tail of seed-stage compression-tooling companies), but the 15 profiled span the categories and
+long tail of seed-stage compression-tooling companies), but the 22 profiled span the categories and
 funding stages well enough to characterize the landscape's structure. The goal is to map the shape of
 the space — who is building what, funded by whom, betting on which thesis — rather than to catalog every
 participant, and the competitive table and funding analysis that follow are calibrated to that goal.
 
 ![Quantization / compression / edge-inference startups by funding](../assets/charts/13_startup_funding.png)
 
-The funding chart (approximate, public reporting) shows the landscape's shape: the best-funded are
-the **in-memory-compute chip** startups (d-Matrix, EnCharge) and **edge accelerators** (Hailo,
-SiMa.ai, Kneron), reflecting the capital intensity of silicon; the **compression-software** companies
-are more capital-efficient (Pruna's $6.5M seed, Deeplite) with the notable exception of Multiverse
-Computing ($215M) whose quantum-inspired-compression story attracted unusual funding. The pattern —
+The funding chart (approximate, public reporting) shows the landscape's shape: the best-funded are chip companies (SiMa.ai at about $500M, d-Matrix and Axelera at about
+$450M each), reflecting the capital intensity of silicon; the **compression-software**
+companies have raised far less, with two exceptions, Multiverse Computing and the compiler
+company Modular. Grey bars mark companies that no longer operate independently: six of the 22 have been acquired and two have failed. The pattern —
 hardware startups raise more (silicon is expensive), software startups raise less (but are
 capital-efficient) — is characteristic of the deep-tech/AI-infrastructure space.
+
+## What changed between mid-2025 and the end of 2026
+
+| Company | What happened | When | What it signals |
+|---|---|---|---|
+| Hailo | [Acquired by Microchip](https://ir.microchip.com/news-events/press-releases/detail/1406/microchip-technology-signs-definitive-agreement-to-acquire-hailo), terms undisclosed | Agreed July, closed Sept 2026 | Edge accelerators move into embedded portfolios |
+| Modular | [Acquired by Qualcomm](https://www.qualcomm.com/news/releases/2026/07/qualcomm-completes-acquisition-of-modular), about $3.9B in stock (reported) | Closed July 2026 | Compilers valued above compression |
+| SiMa.ai | [$150M Series C at $1.45B](https://thenextweb.com/news/sima-ai-150m-series-c-1-45bn-valuation-physical-ai) | Sept 2026 | "Physical AI" is the edge funding theme |
+| Axelera AI | [More than $250M](https://tech.eu/2026/02/24/dutch-ai-inference-chipmaker-axelera-ai-raises-250m/), over $450M in total | Feb 2026 | European sovereign silicon |
+| d-Matrix | $275M Series C at $2B; bought GigaIO's data-center business and Wallaroo.ai | Nov 2025 – Aug 2026 | In-memory inference reaches production |
+| Multiverse | [Series C of up to $570M announced](https://multiversecomputing.com/news/multiverse-computing-announces-series-c-fundraising-targeting-up-to-usd570m-eur500m-to-power) at $1.7B; final close not confirmed ⚠️ | July 2026 | Largest compression-software raise |
+| PrismML | Left stealth with 1-bit and ternary models | March 2026 | Extreme quantization becomes a product |
+| Mythic | [$125M round](https://siliconangle.com/2025/12/17/compute-memory-chip-startup-mythic-raises-125m-round/) after its 2022 collapse | Dec 2025 | Analog compute gets a second attempt |
+| Nota AI | Listed on Korea's KOSDAQ | Nov 2025 | First public listing in the category |
+| Deeplite | Acquired by STMicroelectronics | April 2025 | Compression absorbed by a chip vendor |
+| Untether AI | [Closed; AMD hired the team, not the technology](https://www.tomshardware.com/tech-industry/amd-scoops-entire-untether-ai-chip-team-canada-ai-inference-outfit-will-cease-product-support) | June 2025 | At-memory compute without scale |
+| Rain AI | $150M round failed; most staff left | 2025 | High-profile backing was not enough |
+
+Two patterns stand out. Chip vendors have been buying software that makes models smaller or
+portable. And the largest new rounds went to companies selling *systems* for robots, vehicles
+and data centers, not to companies selling quantization as such.
 
 ## Compression and optimization software startups
 
@@ -96,15 +115,32 @@ Deci's path (optimization software → acquisition by a chip leader) mirrors Neu
 
 ### Multiverse Computing (CompactifAI)
 
-Multiverse Computing (Spain) is the best-funded compression-software startup, having raised ~$215M
-(€189M) in 2025 (Bullhound Capital, HP Tech Ventures, Toshiba, and others), and reportedly seeking a
-much larger round. Its product, **CompactifAI**, is a **quantum-inspired compression** technology
+Multiverse Computing (Spain) is the best-funded compression-software startup, having raised ~$215M (€189M) in 2025 (Bullhound Capital, HP Tech Ventures, Toshiba, and others). In July 2026 it [announced a Series C of up to $570M](https://multiversecomputing.com/news/multiverse-computing-announces-series-c-fundraising-targeting-up-to-usd570m-eur500m-to-power) at a pre-money valuation of $1.7 billion; we found no confirmation of the final amount. Its product, **CompactifAI**, is a **quantum-inspired compression** technology
 (using tensor-network methods derived from quantum-physics simulation) that compresses LLMs
 substantially while claiming to preserve performance, producing very small high-performing models. The
 quantum-inspired angle is a genuine technical differentiator (tensor-network compression is
 mathematically distinct from standard quantization/pruning), and Multiverse has released compressed
 versions of open models. Multiverse represents the high-funding, differentiated-technology end of the
 compression-software space, betting that a novel compression approach can be a large business.
+
+### PrismML
+
+PrismML, a spin-out from Caltech backed by Khosla Ventures and Cerberus, emerged on 31 March
+2026 with reported funding of $16.25M (a later report says $22.25M). It is the first company to
+sell 1-bit and ternary language models as a product. Its **Bonsai** models are low-bit
+conversions of existing open models:
+
+| Release (2026) | Size on disk | PrismML's own result ⚠️ |
+|---|---|---|
+| 1-bit Bonsai 8B (March) | ~1.15 GB | Comparable to leading 8B models, by its own tests |
+| Bonsai 27B (July) | 3.9 GB (1-bit) | 76.11 average for 1-bit, 80.49 for ternary |
+| Ternary Bonsai 2 27B (September) | [5.9 GB](https://prismml.com/news/bonsai-2-27b) | 83.9 against 85.4 for the original (98.2%) |
+| Bonsai 2.5 (November) | — | [SWE-bench Verified up from 60.8 to 75.6](https://9to5mac.com/2026/11/24/prismmls-bonsai-2-5-brings-better-coding-and-tool-use-to-on-device-ai/) |
+
+The weights are open and run in MLX and llama.cpp builds, so the results can be checked. The
+conversion method is not published. If independent tests confirm the numbers, this is the most
+significant change in the sub-2-bit field since BitNet, because it would mean that ternary
+weights do not require training a model from scratch.
 
 ### Pruna AI
 
@@ -120,21 +156,16 @@ compression-software space.
 
 Several smaller compression-software companies round out the category. **Nota AI** (Korea) provides
 edge model-compression tooling (quantization, pruning) and has commercial traction in automotive and
-device markets. **Deeplite** offers quantization-focused optimization tooling targeting very-low-bit
-deployment on edge hardware. **Latent AI** (LEIP platform) provides edge-MLOps with quantization and
-optimization for constrained devices, with defense/enterprise focus. **Embedl** (Sweden) optimizes
-models for embedded/edge deployment. These companies compete in the model-optimization-tooling space,
+device markets. It listed on KOSDAQ in November 2025 and supplies optimization technology for Samsung's Exynos 2600. **Deeplite**, a Canadian company focused on very-low-bit deployment, was acquired by STMicroelectronics in April 2025. **Latent AI** (LEIP platform) provides edge-MLOps with quantization and
+optimization for constrained devices, with defense/enterprise focus. It raised a $19M Series A in 2021, co-led by Future Ventures and Blackhorn. **Embedl** (Sweden, €5.5M in June 2025) optimizes models for embedded/edge deployment. These companies compete in the model-optimization-tooling space,
 differentiating on target hardware, technique breadth, and go-to-market (automotive, defense,
-enterprise edge). The category is somewhat crowded, and the acquisitions of Neural Magic and Deci
-suggest consolidation as the larger players absorb the differentiated technology.
+enterprise edge). The category is somewhat crowded, and consolidating: Neural Magic, Deci, OctoAI, Deeplite and Modular were all bought between 2024 and 2026.
 
 ## In-memory and novel-compute inference chips
 
 ### d-Matrix
 
-d-Matrix is a leading in-memory-compute chip startup, having reached **unicorn status in 2025** and
-raised substantial funding (Corsair product line; investors including Microsoft's venture arm and
-others). Its **digital in-memory compute (DIMC)** architecture attacks the data-movement bottleneck
+d-Matrix is a leading in-memory-compute chip startup. It raised a **$275M Series C at a $2 billion valuation in November 2025**, about $450M in total, with Microsoft's venture arm among its investors. Its Corsair cards entered full production in June 2026, and its next chip, Raptor, is [due in late 2027 with a link to NVIDIA's rack systems](https://www.nextplatform.com/compute/2026/09/10/startup-d-matrix-will-pair-its-raptor-memory-based-xpu-to-nvidia-rackscale-iron/5295601) ⚠️. Its **digital in-memory compute (DIMC)** architecture attacks the data-movement bottleneck
 (Section 06) by computing in memory, targeting efficient LLM *inference* in the data center and edge.
 d-Matrix's approach is inherently low-precision (in-memory compute has limited precision), so it is
 deeply quantization-dependent — its efficiency comes from combining in-memory compute with aggressive
@@ -150,43 +181,39 @@ analog domain within memory (Section 06's compute-in-memory), promising order-of
 efficiency for AI inference. Analog in-memory compute is inherently low-precision (the analog
 computation and ADCs effectively quantize), making EnCharge's technology intimately tied to
 quantization — its models must be quantization-aware to match the analog substrate's precision.
-EnCharge represents the analog-in-memory-compute frontier, a high-risk, high-reward bet on a
+Its first product, the EN100, is specified at more than 200 TOPS in about 8 W ⚠️; we found no confirmation of volume shipments by December 2026. EnCharge represents the analog-in-memory-compute frontier, a high-risk, high-reward bet on a
 fundamentally more efficient (but harder-to-realize) compute paradigm.
 
-### Axelera AI, Rain AI, Mythic
+### Axelera AI, Mythic, Rain AI
 
-Several more in-memory/novel-compute chip startups round out the category. **Axelera AI** (Europe)
-builds in-memory-compute edge AI accelerators (Metis platform), with EU backing, targeting efficient
-edge vision/AI. **Rain AI** (backed by prominent investors including Sam Altman) pursues analog
-compute-in-memory for AI. **Mythic** was an analog compute-in-memory pioneer that faced commercial
-challenges (a cautionary tale about the difficulty of productizing analog compute). These companies
+Several more in-memory/novel-compute chip startups round out the category. **Axelera AI** (Netherlands) builds digital in-memory-compute edge accelerators (Metis,
+followed by Europa) and [raised more than $250M in February 2026](https://tech.eu/2026/02/24/dutch-ai-inference-chipmaker-axelera-ai-raises-250m/), with BlackRock among the
+investors. **Mythic**, the analog pioneer, ran out of money in 2022, restructured, and returned
+with a [$125M round led by DCVC in December 2025](https://siliconangle.com/2025/12/17/compute-memory-chip-startup-mythic-raises-125m-round/); in May 2026 it bought the processor
+company videantis. Trackers disagree on its lifetime funding, with figures between $175M and
+$297M. **Rain AI**, backed personally by Sam Altman, did not recover: a planned $150M round
+failed in 2025 and most of the staff left. These companies
 share the in-memory/analog-compute thesis — attack the data-movement energy bottleneck with novel
 hardware — and all are quantization-dependent (novel compute is low-precision). The category is
 high-risk: the technology is promising (Section 06's CIM discussion) but productizing it at scale
-faces real challenges (analog variability, ADC overhead, programming models), and Mythic's struggles
-illustrate the risk. But the potential payoff (order-of-magnitude efficiency) attracts continued
+faces real challenges (analog variability, ADC overhead, programming models), and the histories of Mythic and Rain illustrate the risk. But the potential payoff (order-of-magnitude efficiency) attracts continued
 investment.
 
 ## Edge AI accelerator startups
 
 ### Hailo
 
-Hailo (Israel) is a leading edge-AI-accelerator startup, having raised substantial funding (~$340M
-total, Series C) for its edge AI processors (Hailo-8, Hailo-10) targeting efficient quantized
+Hailo (Israel) was the leading independent edge-AI-accelerator company until [Microchip Technology acquired it](https://ir.microchip.com/news-events/press-releases/detail/1406/microchip-technology-signs-definitive-agreement-to-acquire-hailo) in September 2026 for an undisclosed sum. It had raised about $340M for its edge AI processors (Hailo-8, Hailo-10) targeting efficient quantized
 inference in cameras, automotive, robotics, and edge devices. Hailo's chips are optimized for INT8/INT4
 quantized vision and increasingly generative models at the edge, competing with the NPUs in general
-SoCs by offering higher efficiency for dedicated AI workloads. Hailo represents the well-funded,
-dedicated-edge-accelerator bet, and its traction (design wins in automotive, security cameras,
-industrial) shows there is a market for dedicated edge AI silicon beyond the general SoC NPUs.
+SoCs by offering higher efficiency for dedicated AI workloads. Its traction (design wins in automotive, security cameras, industrial) showed there is a market for dedicated edge AI silicon beyond the general SoC NPUs. Its sale to a microcontroller maker suggests that the market is easier to reach from inside a broad embedded catalog than alone.
 
-### SiMa.ai, Kneron, Femtosense
+### SiMa.ai, Kneron, Quadric, Femtosense
 
-**SiMa.ai** (~$270M raised) builds an edge **MLSoC** (machine-learning system-on-chip) for embedded
+**SiMa.ai** ([about $500M raised, $1.45B valuation](https://thenextweb.com/news/sima-ai-150m-series-c-1-45bn-valuation-physical-ai)) builds an edge **MLSoC** (machine-learning system-on-chip) for embedded
 edge AI (automotive, robotics, industrial), emphasizing power efficiency for quantized inference.
-**Kneron** builds edge AI chips for on-device inference (smart home, automotive, security), with a
-focus on efficient quantized execution and reconfigurable architecture. **Femtosense** pursues
-ultra-low-power tiny NPUs exploiting **sparsity** for always-on tinyML applications, at the extreme-
-efficiency end. These edge-accelerator startups compete with the general SoC NPUs (Sections 08-11) and
+**Kneron** builds edge AI chips for on-device inference (smart home, automotive, security), with a focus on efficient quantized execution and reconfigurable architecture; Bloomberg reported in November 2026 that it was preparing a Nasdaq listing. **Quadric** licenses a programmable NPU design to chipmakers and [raised a $30M Series C in January 2026](https://www.edge-ai-vision.com/2026/01/quadric-inference-engine-for-on-device-ai-chips-raises-30m-series-c-as-design-wins-accelerate-across-edge/), $72M in total by its own count. **Femtosense** pursues
+ultra-low-power tiny NPUs exploiting **sparsity** for always-on tinyML applications, at the extreme-efficiency end; we found no public news of it in 2026. These edge-accelerator startups compete with the general SoC NPUs (Sections 08-11) and
 each other by offering dedicated efficiency for quantized edge AI, differentiating on target market
 (automotive, tinyML, security), power budget, and architecture. The category faces the challenge of
 competing against the integrated NPUs in general-purpose SoCs, which are "free" with the SoC, so the
@@ -194,45 +221,51 @@ edge-accelerator startups must offer meaningfully better efficiency or fit for t
 
 ## The competitive table
 
-The consolidated view of the startup landscape (15 companies; funding approximate, ⚠️ subject to change):
+The consolidated view of the startup landscape (22 companies, December 2026; funding approximate, ⚠️ subject to change):
 
-| Startup | Category | Funding (approx) | Stage | Technique focus | Differentiator | Notable investors/status |
+| Startup | Category | Funding (approx) | Status | Technique focus | Differentiator | Investors / owner |
 |---|---|---|---|---|---|---|
-| Multiverse Computing | Compression SW | ~$215M | Growth | Quantum-inspired (tensor-network) LLM compression | Novel tensor-network compression | Bullhound, HP, Toshiba |
-| d-Matrix | Inference chip | ~$400M (unicorn) | Growth | Digital in-memory compute | DIMC for LLM inference | Microsoft (M12), others |
-| Hailo | Edge accelerator | ~$340M | Series C | INT8/INT4 edge inference | Dedicated edge AI processor | Automotive/security wins |
-| SiMa.ai | Edge accelerator | ~$270M | Series B | Edge MLSoC | Power-efficient embedded ML | Fidelity, Dell |
-| Kneron | Edge accelerator | ~$190M | Series B | Edge AI chips | Reconfigurable edge NPU | Horizons, Sequoia (CN) |
-| EnCharge AI | Inference chip | ~$144M | Series B | Analog in-memory compute | Analog CIM energy efficiency | Tiger Global (Princeton) |
-| Axelera AI | Inference chip | ~$120M | Series B | In-memory edge accelerator | European CIM edge | EU/EIC backing |
-| Deci AI | Compression SW | ~$55M | Acquired | NAS + quant + compile | AutoNAC optimization | Acquired by NVIDIA (2024) |
-| Neural Magic | Compression SW | ~$50M | Acquired | Sparsity + quantization | CPU/GPU sparse-quant inference | Acquired by Red Hat (2024) |
-| Nota AI | Compression SW | ~$40M | Growth | Edge model compression | Automotive/device traction | Korean market |
-| Rain AI | Inference chip | ~$25M | Series A | Analog compute-in-memory | Brain-inspired analog | Sam Altman, others |
-| Latent AI | Compression SW | ~$20M | Series A | Edge MLOps + quant | Defense/enterprise edge | Steve Case (Rise of Rest) |
-| Deeplite | Compression SW | ~$12M | Seed | Very-low-bit quantization | Extreme edge compression | — |
-| Femtosense | Edge accelerator | ~$10M | Seed | Sparsity tiny NPU | Ultra-low-power always-on | — |
-| Pruna AI | Compression SW | ~$6.5M | Seed | Caching+prune+quant+distill | Open-source comprehensive optimization | EQT Ventures |
+| SiMa.ai | Edge accelerator | ~$500M | Series C, $1.45B | Edge MLSoC | Power-efficient embedded ML | Fidelity, Amplify |
+| d-Matrix | Inference chip | ~$450M | Series C, $2B | Digital in-memory compute | DIMC for LLM inference | Microsoft (M12), others |
+| Axelera AI | Inference chip | ~$450M | Growth | Digital in-memory edge accelerator | European edge silicon | Innovation Industries, BlackRock |
+| Modular | Compiler SW | ~$380M | Acquired by Qualcomm (2026) | Mojo / MAX inference | Cross-vendor kernels | US Innovative Technology, DFJ Growth |
+| Hailo | Edge accelerator | ~$340M | Acquired by Microchip (2026) | INT8/INT4 edge inference | Dedicated edge AI processor | Automotive/security wins |
+| Multiverse Computing | Compression SW | ~$215M; up to $570M more announced ⚠️ | Growth, $1.7B pre-money | Tensor-network LLM compression | Quantum-inspired method | Bullhound, HP, Toshiba |
+| Kneron | Edge accelerator | ~$190M (other trackers: $226M) | Preparing IPO (reported) | Edge AI chips | Reconfigurable edge NPU | Horizons, Sequoia (CN) |
+| Mythic | Inference chip | ~$175–297M; latest round $125M | Growth after 2022 restart | Analog compute-in-memory | Flash-based analog matrix units | DCVC, NEA |
+| Untether AI | Inference chip | >$125M | Closed June 2025 | At-memory compute | — | Team hired by AMD |
+| EnCharge AI | Inference chip | ~$144M | Series B | Analog in-memory compute | Capacitor-based analog precision | Tiger Global (Princeton) |
+| OctoAI (OctoML) | Compression SW | ~$132M | Acquired by NVIDIA (2024) | Apache TVM optimization | Compiler-based tuning | [Reported at $165–250M](https://www.geekwire.com/2024/chip-giant-nvidia-acquires-octoai-a-seattle-startup-that-helps-companies-run-ai-models/) |
+| Quadric | Edge NPU IP | ~$72M | Series C | Programmable NPU licensing | One core for control and matrix code | ACCELERATE Fund |
+| Deci AI | Compression SW | ~$55M | Acquired by NVIDIA (2024) | NAS + quant + compile | AutoNAC optimization | — |
+| Neural Magic | Compression SW | ~$50M | Acquired by Red Hat (2024) | Sparsity + quantization | LLM Compressor, vLLM work | — |
+| Nota AI | Compression SW | ~$40M before listing | Public (KOSDAQ, Nov 2025) | Edge model compression | Samsung, automotive customers | Public |
+| Rain AI | Inference chip | ~$25M | Defunct in practice | Analog compute-in-memory | — | Sam Altman, others |
+| Latent AI | Compression SW | ~$22.5M | Series A | Edge MLOps + quant | Defense/enterprise edge | Future Ventures, Blackhorn |
+| PrismML | Compression SW | ~$16–22M | Early stage | 1-bit and ternary LLMs | Open Bonsai weights | Khosla, Cerberus |
+| Femtosense | Edge accelerator | ~$10M ⚠️ | Seed; no recent news | Sparsity tiny NPU | Ultra-low-power always-on | — |
+| Deeplite | Compression SW | ~$6.5–8.6M | Acquired by STMicroelectronics (2025) | Very-low-bit quantization | Extreme edge compression | — |
+| Pruna AI | Compression SW | ~$6.5M | Seed; no recent news | Caching+prune+quant+distill | Open-source framework | EQT Ventures |
+| Embedl | Compression SW | ~$6M | Seed | Hardware-aware compression | Automotive and embedded | European investors |
 
 ## Funding trends and market dynamics
 
 ![Startup funding by category](../assets/charts/13_funding_by_category.png)
 
-The funding-by-category view reveals the landscape's economics: **inference-chip and edge-accelerator
-startups have raised far more total capital than compression-software startups**, reflecting silicon's
+The funding-by-category view reveals the landscape's economics: **the ten chip companies have raised about $2.5 billion between them and the eleven software companies about $0.9 billion, of which roughly two-thirds went to companies that have since been acquired**. The gap reflects silicon's
 capital intensity (fabricating chips requires tens to hundreds of millions), while compression-software
 is more capital-efficient (software scales cheaply). This has strategic implications: the
 hardware-startup path requires huge capital and faces the challenge of competing with entrenched
 silicon giants (NVIDIA, Qualcomm) and the integrated NPUs in general SoCs, making it high-risk despite
 the funding; the software-startup path is capital-efficient but faces commoditization pressure (much
-quantization tooling is open-source and free) and consolidation (Neural Magic and Deci were acquired).
-The funding trends over 2024-2025 show continued strong investment in **in-memory-compute chips**
-(d-Matrix's unicorn status, EnCharge's Series B) — betting on novel-compute architectures to challenge
-the GPU-dominant inference market — and in **compression software with a differentiated angle**
-(Multiverse's quantum-inspired approach attracting $215M). The market dynamics suggest: hardware
+quantization tooling is open-source and free) and consolidation (five of the eleven software companies here were acquired).
+The funding trends over 2025–2026 show continued strong investment in **in-memory-compute
+chips** (d-Matrix, Axelera, and Mythic's return) and in **edge silicon for robots and
+vehicles** (SiMa.ai), alongside **compression software with a differentiated angle**
+(Multiverse's tensor networks, PrismML's ternary models). The market dynamics suggest: hardware
 startups are betting on the data-movement bottleneck (Section 06) that quantization only mitigates,
 software startups are betting on optimization expertise that the open-source ecosystem partly
-commoditizes, and consolidation (acquisitions by Red Hat, NVIDIA) is underway as platform players
+commoditizes, and consolidation (acquisitions by Red Hat, NVIDIA, STMicroelectronics and Qualcomm) is underway as platform players
 absorb differentiated technology.
 
 ## Strategic assessment: where the value is
@@ -243,8 +276,8 @@ from the landscape:
 
 - **Novel compute hardware** (in-memory, analog) offers durable value if it works, because a
   fundamentally more efficient substrate cannot be replicated in software — but the technology risk is
-  high (Mythic's struggles), and it competes with entrenched silicon.
-- **Differentiated compression technology** (Multiverse's tensor-network approach) offers value if it
+  high (Mythic's 2022 collapse, Rain's failure), and it competes with entrenched silicon.
+- **Differentiated compression technology** (Multiverse's tensor-network approach, PrismML's ternary conversion) offers value if it
   meaningfully beats the open-source methods, but must stay ahead of a fast-moving open field.
 - **Vertical/go-to-market focus** (Nota in automotive, Latent AI in defense, edge accelerators in
   specific markets) offers value through domain expertise and integration, even if the core technique
@@ -257,12 +290,12 @@ provides much of the core capability for free — so startups must offer somethi
 does not: novel hardware, differentiated technology, vertical integration, or convenience. The
 acquisitions (Neural Magic, Deci) suggest that even successful compression-software companies often
 exit via acquisition (their technology valuable to a platform player) rather than becoming standalone
-giants, while the hardware startups (d-Matrix, EnCharge, Hailo) are betting on becoming independent
+giants, while most of the hardware startups (d-Matrix, SiMa.ai, Axelera, EnCharge) are betting on becoming independent
 silicon companies — a higher-risk, higher-reward path.
 
 ## In-memory compute: the technology bet in depth
 
-The in-memory-compute (CIM) startups (d-Matrix, EnCharge, Axelera, Rain, Mythic) deserve deeper
+The in-memory-compute (CIM) startups (d-Matrix, EnCharge, Axelera, Mythic, and formerly Rain) deserve deeper
 treatment because they represent the most technically ambitious — and most quantization-dependent — bet
 in the landscape. As Section 06 established, the fundamental energy bottleneck in AI inference is
 data movement: moving weights from memory costs far more energy than computing on them. In-memory
@@ -282,16 +315,14 @@ fundamental that a hardware architecture attacking it directly can be dramatical
 the GPU/NPU approach that quantization only *mitigates*. The risk is equally fundamental: analog CIM
 faces device variability (analog is noisy), ADC overhead (converting analog results to digital costs
 energy and area, potentially eroding the gains), programming-model challenges (mapping arbitrary models
-onto the fixed CIM array), and the difficulty of matching the precision that software expects. Mythic's
-commercial struggles are the cautionary tale — the analog-CIM promise is real but productizing it at
-scale has proven hard. Digital CIM (d-Matrix) is lower-risk (digital precision, easier programming) but
+onto the fixed CIM array), and the difficulty of matching the precision that software expects. Mythic's collapse in 2022 and Rain's in 2025 are the cautionary tales — the analog-CIM promise is real but productizing it at scale has proven hard, and Mythic's new round is a bet that it can be done on the second attempt. Digital CIM (d-Matrix) is lower-risk (digital precision, easier programming) but
 offers less extreme efficiency than analog. The CIM startups are, in essence, betting that the
 quantization-hardware co-design can be pushed to its logical conclusion — hardware that computes where
 the (quantized) data lives — and that this is worth the substantial technology risk. If they succeed,
 they would make aggressive quantization not just beneficial but mandatory (the analog substrate demands
 it), tightening the quantization-hardware bond further; if the technology risk proves too high, they
 join the long list of novel-compute efforts that promised much and delivered less. The heavy funding
-(d-Matrix unicorn, EnCharge $144M) reflects investor conviction that the potential payoff justifies the
+(d-Matrix and Axelera at about $450M each, EnCharge $144M) reflects investor conviction that the potential payoff justifies the
 risk, and the CIM bet is the most-watched hardware direction in the startup landscape.
 
 ## Cloud-inference-optimization startups
@@ -318,20 +349,19 @@ adjacent to the pure-play quantization startups.
 ## Cautionary tales: the risk in the landscape
 
 An honest account of the startup landscape includes the failures and struggles, which illuminate the
-risks. **Mythic**, the analog-CIM pioneer, faced severe commercial and financial difficulties despite
-promising technology, illustrating how hard productizing analog compute is — the gap between a working
-demo and a manufacturable, programmable, precision-adequate product proved large. **Untether AI**, an
-at-memory-compute startup, wound down its independent operations with its technology/team reportedly
-going to AMD (2025), a "soft landing" that is a common outcome for hardware startups that build valuable
-technology but cannot achieve independent commercial scale. **OctoML**, built around the Apache TVM
-compiler (a quantization-and-optimization tooling play), pivoted away from its original model-optimization
-focus toward a different business before being largely absorbed — illustrating the commoditization
-pressure on compression-tooling startups (TVM is open-source, making it hard to build a large business
+risks. **Mythic**, the analog-CIM pioneer, ran out of money in 2022 despite promising technology,
+illustrating how hard productizing analog compute is — the gap between a working demo and a
+manufacturable, programmable, precision-adequate product proved large — before being
+recapitalised in 2025. **Untether AI**, an at-memory-compute startup, [closed in June
+2025](https://www.tomshardware.com/tech-industry/amd-scoops-entire-untether-ai-chip-team-canada-ai-inference-outfit-will-cease-product-support); AMD hired its engineers but did not buy the products or the intellectual property,
+and what remained filed for bankruptcy. **Rain AI** failed to close a $150M round the same year.
+**OctoML**, built around the Apache TVM compiler, shifted from optimization tooling to a hosted
+inference service, renamed itself OctoAI, and was [acquired by NVIDIA in September
+2024](https://www.geekwire.com/2024/chip-giant-nvidia-acquires-octoai-a-seattle-startup-that-helps-companies-run-ai-models/), which ended the service — illustrating the commoditization pressure on
+compression-tooling startups (TVM is open-source, making it hard to build a large business
 purely on optimization tooling). These cautionary tales share themes: hardware startups face immense
-capital requirements and technology risk (Mythic, Untether), and software startups face commoditization
-from the open-source ecosystem (OctoML) — the two structural challenges the whole landscape navigates.
-They also show the common outcomes: acqui-hire/asset-sale to a larger player (Untether → AMD, and the
-successful acquisitions of Neural Magic and Deci), pivot (OctoML), or struggle (Mythic). The startup
+capital requirements and technology risk (Mythic, Untether, Rain), and software startups face commoditization from the open-source ecosystem (OctoML) — the two structural challenges the whole landscape navigates.
+They also show the common outcomes: outright closure with the team hired elsewhere (Untether → AMD), acquisition (Neural Magic, Deci, OctoAI, Hailo, Modular), or a long restart (Mythic). The startup
 landscape is dynamic and risky, and for every well-funded success there are efforts that struggled — a
 normal feature of a deep-tech frontier, but important to note against the funding-chart optimism. The
 lesson for assessing the landscape is that the funding and the technology promise are real, but so are
@@ -341,7 +371,7 @@ successes.
 ## Geographic distribution of quantization startups
 
 The startup landscape has a distinctive geographic distribution worth mapping. **The US** hosts many of
-the leading startups — d-Matrix, EnCharge (Princeton), Rain, SiMa.ai, Latent AI, Femtosense, and the
+the leading startups — d-Matrix, EnCharge (Princeton), PrismML (Caltech), Quadric, Mythic, SiMa.ai, Latent AI, Femtosense, and the
 cloud-inference companies (Together, Fireworks, Baseten) — reflecting Silicon Valley's deep-tech venture
 ecosystem and proximity to the AI-model companies. **Europe** has a growing cluster — Multiverse (Spain),
 Axelera (Netherlands/Europe), Pruna (Germany/France), Embedl (Sweden) — supported by EU deep-tech funding
@@ -383,7 +413,7 @@ enormous and growing cost of AI inference, with quantization as a central lever.
 
 ## The build-versus-buy dynamic and consolidation
 
-The acquisitions of Neural Magic (Red Hat) and Deci (NVIDIA), and the asset-sales (Untether → AMD),
+The acquisitions of Neural Magic (Red Hat), Deci and OctoAI (NVIDIA), Deeplite (STMicroelectronics), Hailo (Microchip) and Modular (Qualcomm)
 illustrate a **build-versus-buy dynamic** that is shaping the landscape and likely to intensify. For the
 platform players (NVIDIA, Red Hat/IBM, AMD, the cloud providers), quantization/compression expertise is
 strategically valuable but not necessarily worth building from scratch when a startup has already built
@@ -396,7 +426,7 @@ the open-source ecosystem commoditizes the baseline capability, leaving room onl
 differentiated players who then become acquisition targets. The hardware startups are somewhat different —
 their capital intensity and the strategic importance of independent AI-compute alternatives (not
 NVIDIA-dependent) may support more independent outcomes (d-Matrix aiming to be an independent inference-
-silicon company), though acqui-hires (Untether) also occur. The consolidation dynamic suggests the
+silicon company), though sales (Hailo) and closures (Untether) also occur. The consolidation dynamic suggests the
 startup landscape is entering a maturation phase where the differentiated players get acquired or scale,
 the me-too players struggle against open-source commoditization, and the field's commercial value
 increasingly accrues to the platform players who acquire the innovation. This is a normal maturation
@@ -444,7 +474,7 @@ compression-software companies (Multiverse, Pruna) targeting LLM compression and
 chip companies (d-Matrix, EnCharge) betting that LLM inference cost justifies novel hardware. The LLM
 wave is distinctive because the market is so large (LLM inference is a massive and growing cost) and the
 technical need so acute (models too big to run without compression), attracting more capital than the
-earlier waves — hence d-Matrix's unicorn status and Multiverse's $215M raise. Reading the waves, the
+earlier waves — hence d-Matrix's $2 billion valuation and Multiverse's large rounds. Reading the waves, the
 pattern is that each new AI capability that strains hardware (edge vision, then efficient ML, then LLMs)
 creates a startup wave around the compression and efficient-hardware needed to deploy it, and the current
 LLM-driven wave is the largest because LLMs strain hardware the most. The next wave (Section 14) may be
@@ -462,8 +492,7 @@ general-purpose SoCs** (Sections 08-11), which are "free" with the SoC a device 
 the edge-accelerator value proposition specific — they must offer meaningfully better efficiency,
 performance, or fit for their target niche than the general SoC's NPU, or serve markets where a dedicated
 accelerator makes sense (high-volume dedicated devices like security cameras, automotive perception,
-industrial vision, where a purpose-built chip's efficiency justifies its inclusion). Hailo has succeeded
-by targeting exactly these markets (automotive, security, industrial) where dedicated efficiency matters
+industrial vision, where a purpose-built chip's efficiency justifies its inclusion). Hailo built its business by targeting exactly these markets (automotive, security, industrial) where dedicated efficiency matters
 and the general SoC NPU is insufficient or absent. SiMa.ai targets embedded/automotive edge with its
 MLSoC. Kneron targets on-device inference for smart devices. Femtosense targets the ultra-low-power
 tinyML niche where even the smallest general NPU is too power-hungry. The common strategy is **niche focus**
@@ -474,15 +503,14 @@ sustain independent silicon companies. The edge-accelerator startups' quantizati
 their chips exist to run quantized (INT8/INT4) models efficiently, and their competitive advantage is
 precisely superior quantized-inference efficiency for their niche. Their success depends on staying ahead
 of the general NPUs' improvement and on their target markets growing enough to support independent silicon
-businesses — a real but bounded opportunity that has produced some successes (Hailo's traction) and will
-likely see consolidation as the general NPUs improve and the markets mature.
+businesses — a real but bounded opportunity that has produced some successes and, with Hailo's sale to Microchip, has begun to consolidate.
 
 ## Quantization startups in the AI-infrastructure stack
 
 Positioning the startups within the broader **AI-infrastructure stack** clarifies their role and the value
 they capture. The stack runs from silicon (chips) up through systems software (compilers, runtimes) to
 model-serving and applications. The quantization/compression startups occupy specific layers: the
-**hardware startups** (d-Matrix, EnCharge, Hailo, etc.) are at the silicon layer, offering alternative
+**hardware startups** (d-Matrix, EnCharge, SiMa.ai, etc.) are at the silicon layer, offering alternative
 compute substrates; the **compression-software startups** (Multiverse, Pruna, Deci, Neural Magic) are at
 the model-optimization layer, transforming models for efficient deployment; and the **cloud-inference
 companies** (Together, Fireworks) are at the serving layer, using quantization to deliver efficient
@@ -519,7 +547,7 @@ incumbents), acquisition (common, the realistic exit for many), or struggle/fail
 landscape will produce all three, and assessing any individual startup requires looking past the funding
 headlines to the real metrics — efficiency delivered, adoption/design wins, and competitive position
 against both incumbents and open-source. The funding is a leading indicator of investor conviction but
-not of eventual success; the deep-tech graveyard (Mythic's struggles, various shutdowns) is a reminder
+not of eventual success; the deep-tech graveyard (Untether, Rain, Mythic's first incarnation) is a reminder
 that promising technology and substantial funding do not guarantee outcomes in this capital-intensive,
 incumbent-dominated, open-source-pressured space. The realistic expectation is a landscape that produces a
 few independent successes (likely among the well-funded hardware startups with genuinely differentiated
@@ -560,10 +588,7 @@ The quantization/compression startup landscape spans three categories — compre
 novel-compute chips, and edge accelerators — all fundamentally dependent on quantization. The hardware
 startups raise far more capital (silicon is expensive) and bet on novel compute to attack the
 data-movement bottleneck; the software startups are capital-efficient but face commoditization from the
-open-source ecosystem and consolidation via acquisition (Neural Magic → Red Hat, Deci → NVIDIA). The
-best-funded companies are the in-memory-compute chips (d-Matrix unicorn, EnCharge) and edge accelerators
-(Hailo, SiMa.ai), with Multiverse the software outlier on funding via its quantum-inspired
-differentiation. The durable value lies in novel hardware (if it works), genuinely differentiated
+open-source ecosystem and consolidation via acquisition (Neural Magic → Red Hat, Deci and OctoAI → NVIDIA, Modular → Qualcomm). The best-funded independents are SiMa.ai, d-Matrix and Axelera, with Multiverse the software outlier on funding via its quantum-inspired differentiation. The durable value lies in novel hardware (if it works), genuinely differentiated
 technology, vertical focus, or convenience — because the core quantization *techniques* are largely
 open-source and commoditized. The landscape is dynamic, with active funding, ongoing consolidation, and
 the persistent tension between the commercial value of quantization (large, given AI's deployment costs)
@@ -579,7 +604,7 @@ hard to sustain, while the capital-intensive hardware startups are the ones bett
 with outcomes that will include a few independent successes, many acquisitions, and some failures. The
 **in-memory-compute bet** is the most technically ambitious and most-watched — if it matures it would
 reshape the inference-hardware market and deepen the quantization-hardware co-design; if the technology
-risk proves too high (as Mythic's struggles warn), it joins the long history of novel-compute efforts
+risk proves too high (as Rain and Untether warn), it joins the long history of novel-compute efforts
 that promised more than they delivered. The **strategic dimension** (sovereign AI, reducing NVIDIA
 dependence) is increasingly shaping funding beyond pure commercial logic. And the **next wave** of
 startups will likely be catalyzed by whatever AI capability next most strains hardware — multimodal and
@@ -591,9 +616,7 @@ as the field's commercial structure matures.
 
 ## Master database contributions
 
-This section contributes startup entities to the master database (Section 16): Multiverse Computing,
-d-Matrix, EnCharge AI, Hailo, SiMa.ai, Kneron, Axelera AI, Neural Magic, Deci AI, Nota AI, Rain AI,
-Latent AI, Deeplite, Femtosense, and Pruna AI — see Section 16. These startup entries, tagged by
+This section contributes startup entities to the master database (Section 16): the 22 companies in the competitive table above — see Section 16. These startup entries, tagged by
 category (compression-sw, inference-chip, edge-chip) and with press-level source confidence reflecting
 the fast-changing nature of startup information, round out the entity taxonomy of the master database
 alongside the chipmakers, frameworks, methods, and research labs of the preceding sections. Together

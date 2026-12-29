@@ -20,13 +20,17 @@ group's method can become the way millions of models are quantized. The field al
 distinctive intersection — it requires deep understanding of numerics, optimization, hardware, and
 the specific models being compressed — which concentrates expertise in groups that span these areas.
 
-![Quantization research output: landmark methods per year and cumulative](../assets/charts/12_paper_output.png)
+![Landmark quantization methods by year, editorial selection](../assets/charts/12_paper_output.png)
 
-The output chart (illustrative counts of landmark methods per year) shows the field's acceleration:
-a steady trickle through the INT8 era (2015–2021), then a sharp acceleration in 2022–2024 as the
-LLM-quantization wave (highlighted) drew in researchers and produced GPTQ, SmoothQuant, AWQ, QuIP#,
-AQLM, the rotation methods, and more in rapid succession. The cumulative curve's steepening in
-2022–2024 reflects the field's growth as LLMs made quantization strategically central.
+The chart counts the methods this reference treats as landmarks. It is an editorial
+selection, not a bibliometric count. It shows a steady trickle through the INT8 era
+(2015–2021), then a jump in 2022–2024 as the LLM-quantization wave produced GPTQ, SmoothQuant,
+AWQ, QuIP#, AQLM and the rotation methods in rapid succession. The lower numbers for 2025–26
+have two causes: recent work has had less time to prove itself, and the action moved from new
+post-training methods to training and formats. Publication volume has not slowed. A
+[survey posted in December 2026](https://arxiv.org/abs/2612.04985) and another on
+[transforms and format co-design](https://arxiv.org/abs/2608.25188) are good entry points to
+the recent literature.
 
 ## The leading labs and researchers
 
@@ -137,11 +141,9 @@ Sections 03 and 05.
 ### Microsoft Research
 
 Microsoft Research produced **BitNet** and **BitNet b1.58** (the quantization-native ternary-training
-line that is the most-watched sub-4-bit direction, Sections 02/05), **ZeroQuant** (per-token dynamic
-+ group quantization), and **LLM-QAT** (data-free quantization-aware training for LLMs). Microsoft's
+line that is the most-watched sub-4-bit direction, Sections 02/05), and **ZeroQuant** (per-token dynamic + group quantization). Microsoft's
 work spans the aggressive frontier (quantization-native training) and practical serving quantization
-(ZeroQuant, integrated into DeepSpeed). BitNet in particular represents a bold research bet on
-training-for-low-precision that could reshape the field if it scales.
+(ZeroQuant, integrated into DeepSpeed). BitNet in particular represents a bold research bet on training-for-low-precision that could reshape the field if it scales. As of December 2026 the largest natively ternary model Microsoft has released is still the 2.4-billion-parameter BitNet b1.58 2B4T, but the idea has reached hardware: MediaTek's NPU 990 runs BitNet models natively (Section 10).
 
 ### Cornell (Christopher De Sa) and the QuIP line
 
@@ -153,26 +155,20 @@ academic frontier of extreme (2-bit) quantization accuracy.
 
 ### Meta AI (FAIR) and the rotation line
 
-Meta's FAIR produced **SpinQuant** (learned rotations for W4A4) and contributed to **LLM-QAT** and
-other quantization work, plus the **ExecuTorch** edge-deployment path. Meta's open-model releases
-(Llama) also indirectly drove the field by providing the substrate everyone quantizes. The rotation
-methods (QuaRot from other groups, SpinQuant from Meta) are the current frontier for full 4-bit
-(weight+activation) LLM inference.
+Meta's researchers produced **LLM-QAT** (data-free quantization-aware training, 2023) and **SpinQuant** (learned rotations for W4A4), plus the **ExecuTorch** edge-deployment path. Meta's open-model releases
+(Llama) also indirectly drove the field by providing the substrate everyone quantizes. The rotation methods (QuaRot, led from ETH Zurich with EPFL, Microsoft and ISTA; SpinQuant from Meta) are the leading *research* route to integer W4A4, although the shipped 4-bit-activation models of 2026 use NVIDIA's NVFP4 without rotation (Section 05).
 
 ### Google Research / DeepMind
 
 Google produced the **foundational integer-arithmetic INT8 scheme** (Jacob et al., Section 02) that
 underpins all mobile quantization, plus ongoing efficient-ML and quantization-aware-training research,
-and the LiteRT/TFLite tooling that operationalized it (Section 11). Google's contribution is
-foundational and infrastructural more than frontier-chasing, but its INT8 scheme is the bedrock of the
-entire mobile-quantization edifice.
+and the LiteRT/TFLite tooling that operationalized it (Section 11). For years its contribution looked foundational and infrastructural more than frontier-chasing. That changed in 2025–26. **TurboQuant** ([Zandieh, Daliri, Hadian and Mirrokni](https://arxiv.org/abs/2504.19874), ICLR 2026) gave online vector quantization a near-optimal distortion guarantee and became the most discussed KV-cache method of the year, and the Gemma team shipped 2-bit-class QAT checkpoints (Section 11).
 
 ### Other notable groups
 
 The field includes many more contributors: **ETH Zurich** (Torsten Hoefler's group, GPTQ co-authors
 and systems work); **KAIST and Seoul National University** (Korean groups active in LLM quantization,
-including SqueezeLLM-adjacent and outlier-handling work); **Tsinghua and other Chinese universities**
-(increasingly active in efficient LLMs and quantization, e.g. the KIVI KV-cache work); **NVIDIA
+including SqueezeLLM-adjacent and outlier-handling work); **Rice University** (Xia Hu's group, whose Zirui Liu led the KIVI KV-cache work with co-authors elsewhere); **Tsinghua and other Chinese universities** (increasingly active in efficient LLMs and quantization); **Caltech** (Babak Hassibi's group, from which the 1-bit-model company PrismML was spun out); **NVIDIA
 Research** (FP8/FP4 formats, TensorRT quantization); **Intel Labs / Habana**; and numerous individual
 contributors across academia and industry. The field is genuinely global, with strong groups in the
 US, Europe, Korea, and China.
@@ -184,12 +180,14 @@ US, Europe, Korea, and China.
 | IST Austria | Dan Alistarh | LLM compression + systems | GPTQ, SpQR, Marlin kernels |
 | UW / CMU / AI2 | Tim Dettmers, Zettlemoyer | Accessible LLM quant | LLM.int8(), bitsandbytes, QLoRA/NF4, SpQR |
 | UC Berkeley | Kurt Keutzer et al. | Mixed precision, KV cache | HAWQ, ZeroQ, SqueezeLLM, KVQuant, I-BERT |
-| Microsoft Research | (multiple) | Native low-bit, serving | BitNet, ZeroQuant, LLM-QAT |
+| Microsoft Research | (multiple) | Native low-bit, serving | BitNet, ZeroQuant |
 | Cornell | Chris De Sa | Extreme low-bit theory | QuIP, QuIP# |
 | Meta FAIR | (multiple) | Rotation, edge deploy | SpinQuant, LLM-QAT, ExecuTorch |
-| Google / DeepMind | (multiple) | Foundational, tooling | INT8 scheme, LiteRT, efficient ML |
+| Google / DeepMind | (multiple) | Foundational, tooling, KV cache | INT8 scheme, LiteRT, TurboQuant, Gemma QAT |
 | ETH Zurich | Torsten Hoefler | Systems + compression | GPTQ (co), systems for compression |
-| Cornell/Tsinghua (KIVI) | (multiple) | KV-cache quantization | KIVI |
+| Rice University | Xia Hu, Zirui Liu | KV-cache quantization | KIVI |
+| NVIDIA Research | (multiple) | Formats, low-precision training | FP8, NVFP4, Nemotron 3 NVFP4 pre-training |
+| Apple ML Research | (multiple) | On-device QAT | 2-bit foundation models, ASTC weight format |
 
 ## The industry–academia boundary
 
@@ -213,7 +211,7 @@ exemplary trajectories illustrate the dynamics (building on Section 02's history
 
 - **AdaRound → GPTQ → production.** Qualcomm's AdaRound (2020) established that learned rounding beats
   nearest; GPTQ (2022) scaled the output-error-minimization idea to billion-parameter models; within
-  months GPTQ was in AutoGPTQ, then vLLM and TensorRT-LLM. Paper-to-production: months.
+  months GPTQ was in AutoGPTQ (since superseded by GPTQModel), then vLLM and TensorRT-LLM. Paper-to-production: months.
 - **SmoothQuant/AWQ → serving standard.** MIT's SmoothQuant (2022) and AWQ (2023) went from paper to
   the reference server-serving and on-device 4-bit methods within a year, integrated into every major
   serving stack.
@@ -222,8 +220,23 @@ exemplary trajectories illustrate the dynamics (building on Section 02's history
 - **QuIP#/AQLM → 2-bit tooling.** Cornell's QuIP# and AQLM (2023-24) reached tooling quickly but
   production adoption lags (the kernel-speed issue of Section 05) — a case where paper-to-tooling was
   fast but tooling-to-production is slow, showing the accuracy-vs-deployability gap.
-- **BitNet → watched-but-unproven.** Microsoft's BitNet (2024) is influential and widely discussed but
+- **BitNet → in silicon before at scale.** Microsoft's BitNet (2024) is influential and widely discussed but
   not yet production-adopted, exemplifying the research-frontier that has not yet crossed to production.
+
+The same paths side by side, with the state of each at the end of 2026:
+
+| Method | First paper | Reached open tooling | State in December 2026 |
+|---|---|---|---|
+| Google INT8 scheme | 2017 (CVPR 2018) | TFLite, 2018 | 🟢 Universal on mobile |
+| GPTQ | Oct 2022 | AutoGPTQ, 2023 | 🟢 Maintained in GPTQModel and LLM Compressor |
+| AWQ | June 2023 | AutoAWQ and vLLM, 2023 | 🟢 As above; the original package is retired |
+| QLoRA / NF4 | May 2023 | bitsandbytes, 2023 | 🟢 Standard for fine-tuning on small hardware |
+| QuIP# / AQLM | Early 2024 | Research code, 2024 | 🟡 Little production use |
+| KIVI / KVQuant | Early 2024 | Partial runtime support | 🟡 Production systems use 8-bit caches instead |
+| BitNet b1.58 | Feb 2024 | bitnet.cpp, 2024 | 🟡 2.4B open model; MediaTek NPU 990 support |
+| 2-bit QAT (Apple) | June 2025 report | Not released; recipe in outline | 🟢 In Apple's products only |
+| TurboQuant | April 2025 (ICLR 2026) | vLLM back ends reported, 2026 | 🟡 Early adoption |
+| NVFP4 pre-training | 2025–26 | Model Optimizer, NeMo | 🟢 NVIDIA's own models |
 
 These trajectories show the field's characteristic pattern: strong ideas reach *tooling* very fast
 (the open-source dynamic), but reach *production* only when the accuracy is sufficient and fast kernels
@@ -232,7 +245,7 @@ immediate (GPTQ, AWQ) to years-or-never (2-bit codebooks, BitNet).
 
 ## Currently active research directions
 
-The field's current frontier (2025-2026), which Section 14 develops as forward trends, centers on
+The field's current frontier (late 2026), which Section 14 develops as forward trends, centers on
 several active directions:
 
 - **Sub-4-bit accuracy** — pushing 2-bit and 3-bit toward lossless via better rotations, codebooks,
@@ -395,7 +408,7 @@ reasoning tasks. The program is high-risk, high-reward — if quantization-nativ
 would make post-training quantization unnecessary for models trained that way, and its matmul-free,
 addition-dominant compute is attractive for custom silicon (a hardware co-design opportunity). The open
 questions are significant and unresolved (scaling, reasoning, training stability), which is why
-BitNet is 🔴 research rather than production, but the direction is the most-watched in the field
+BitNet is 🟡 (small open models, one supporting phone NPU) rather than production, but the direction is the most-watched in the field
 because of its potential to change the paradigm. Several groups beyond Microsoft are now exploring
 quantization-native and extremely-low-bit training, making it an active research program rather than a
 single lab's project. This program also connects to the low-precision-training strand (FP8/FP4
@@ -413,8 +426,7 @@ significant European presence, e.g. Amsterdam) — a rigorous, systems-and-theor
 strand. **East Asia** is increasingly prominent: Korean groups (KAIST, Seoul National, and Samsung/
 industry) contribute actively to LLM quantization, and **Chinese** universities (Tsinghua, and others)
 and companies (Huawei, and the many Chinese AI labs) are highly active, especially given the strategic
-importance of quantization for fitting models on sanctions-constrained hardware (Section 11). The KIVI
-KV-cache work, for instance, involved researchers spanning institutions. This global distribution means
+importance of quantization for fitting models on sanctions-constrained hardware (Section 11). This global distribution means
 quantization research is not concentrated in one region, and the geopolitical bifurcation (Section 11)
 is producing somewhat parallel research ecosystems (a Western PyTorch/arXiv-centered one and a Chinese
 domestic one), though there is still substantial cross-flow via open publication. The institutional
@@ -451,9 +463,7 @@ are worth enumerating (Section 14 develops the forward view):
 1. **Closing the 2-bit accuracy gap on hard tasks.** Current 2-bit methods (QuIP#, AQLM) hold
    perplexity reasonably but lose meaningful capability on reasoning and code; making 2-bit genuinely
    lossless for hard tasks is open.
-2. **Fast kernels for the accurate low-bit methods.** The codebook methods (QuIP#, AQLM) are accuracy
-   leaders but throughput laggards; making their kernels fast enough for production is a systems open
-   problem.
+2. **Fast kernels for the accurate low-bit methods.** QuIP# showed that a small enough codebook decodes quickly on GPUs, but AQLM-style codebooks remain slow, and neither has mainstream NPU support; making such kernels production-grade across devices is a systems open problem.
 3. **Production-grade W4A4.** The rotation methods (QuaRot, SpinQuant) make W4A4 promising but not yet
    a production default; closing the accuracy and kernel-speed gaps is active.
 4. **Scaling quantization-native training.** Whether BitNet-style training scales to frontier sizes and
@@ -523,12 +533,10 @@ A rapidly-growing research strand deserving specific mention is **KV-cache quant
 as context windows grew and the cache became a memory bottleneck (Section 05). The key research
 contributions — KIVI (asymmetric 2-bit KV, per-channel keys and per-token values), KVQuant (per-channel
 key quantization with non-uniform datatypes and outlier isolation for very long context), and related
-work — came from a mix of academic and industry groups (Berkeley's KVQuant, and KIVI from a
-multi-institution collaboration). This strand is distinctive because it addresses a *systems* bottleneck
+work — came from a mix of academic and industry groups (Berkeley's KVQuant, KIVI led from Rice University, and Google's TurboQuant). This strand is distinctive because it addresses a *systems* bottleneck
 (cache memory) with a *quantization* solution, and it required understanding the specific statistics of
 keys versus values (the per-channel-key, per-token-value insight). It is also a strand where research
-reached production quickly, because the memory payoff is so direct — KV-cache quantization moved from
-research to near-default in serving runtimes within a year or two. The strand is active and growing as
+reached production quickly, because the memory payoff is so direct — KV-cache quantization at 8 bits moved from research to common practice within a year or two; the 2–4-bit versions the papers describe are only now reaching runtimes. The strand is active and growing as
 context windows extend to hundreds of thousands of tokens and as KV-cache quantization co-designs with
 attention-sparsity and cache-eviction methods (keeping only important tokens). It exemplifies the field's
 responsiveness to emerging bottlenecks — as long context became important, the research community
@@ -586,8 +594,7 @@ academic surveys have organized the field's knowledge, providing the taxonomies 
 etc.) that Section 03 draws on and that newcomers rely on. **Shared evaluation** practices (evaluating on
 common models like Llama, using lm-evaluation-harness, reporting FP16 deltas) are emerging, though
 imperfectly (Section 05's comparability caveat). **Benchmarks** specific to quantization are developing
-(Section 15). And the field has developed shared *reference implementations* (AutoGPTQ, AutoAWQ, the
-Hugging Face quantization backends) that serve as common ground. This self-organization is a sign of
+(Section 15). And the field has developed shared *reference implementations* (GPTQModel, LLM Compressor, the Hugging Face quantization backends) that serve as common ground. This self-organization is a sign of
 maturation — the field is moving from a collection of individual methods toward an organized discipline
 with shared taxonomies, benchmarks, and tools. The self-organization is still incomplete (the
 comparability problem persists, benchmarks are immature), but the trajectory is toward a more organized,
