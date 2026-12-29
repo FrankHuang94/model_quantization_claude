@@ -1,6 +1,8 @@
-year,chip,apu,precisions,note
-2021,Dimensity 9000,APU 590,INT8;INT16;FP16,First flagship APU
-2022,Dimensity 9200,APU 690,INT8;INT16;FP16,Improved AI throughput
-2023,Dimensity 9300,APU 790,INT4;INT8;INT16;FP16,Gen-AI; transformer accel; INT4
-2024,Dimensity 9400,APU 890,INT4;INT8;INT16;FP16,On-device LLM; speculative decode
-2025,Dimensity 9500,APU next,INT4;INT8;INT16;FP16;FP8,LiteRT-NeuroPilot; ~1600 tok/s prefill
+date,year,chip,apu,precisions,note
+2021-11,2021.9,Dimensity 9000,APU 590,INT8;INT16;FP16,First flagship APU
+2022-11,2022.9,Dimensity 9200,APU 690,INT8;INT16;FP16,Higher throughput
+2023-11,2023.85,Dimensity 9300,APU 790,INT4;INT8;INT16;FP16,INT4 + transformer accelerator
+2024-10,2024.75,Dimensity 9400,NPU 890,INT4;INT8;INT16;FP16,On-device LoRA training
+2025-04,2025.3,Dimensity 9400+,NPU 890,INT4;INT8;INT16;FP8;FP16,FP8 + SpD+ decoding
+2025-09,2025.75,Dimensity 9500,NPU 990,BitNet;INT4;INT8;INT16;FP8;FP16,BitNet 1.58-bit + CIM NPU
+2026-09,2026.7,Dimensity 9600 Pro,NPU 1090,INT4;INT8;INT16;FP8;FP16,2x INT4 rate + KV compression

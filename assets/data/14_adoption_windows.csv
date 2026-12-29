@@ -1,0 +1,10 @@
+technology,start,end
+Vendor-trained 2-bit models on most phones,2026,2029
+FP4 arithmetic in phone NPUs,2027,2029
+4-bit activations via FP4 formats (edge),2026,2028
+Post-training 2-bit with NPU kernels,2027,2030
+Large natively ternary models,2027,2030
+Diffusion/multimodal edge quantization,2026,2029
+In-memory compute at volume,2027,2030
+Tooling consolidation (MX / MLIR),2026,2029
+Automated hardware-aware quantization,2027,2030

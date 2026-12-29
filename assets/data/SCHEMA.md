@@ -6,7 +6,7 @@ feed incrementally. One row per distinct entity. Deduplicated in Section 16.
 | Column | Meaning | Allowed / example values |
 |---|---|---|
 | `entity` | Canonical name of the org, product, framework, method, lab, or startup | `Qualcomm`, `GPTQ`, `MIT HAN Lab`, `Neural Magic` |
-| `category` | Top-level bucket | `chipmaker`, `framework`, `method`, `research-lab`, `startup`, `benchmark`, `standard` |
+| `category` | Top-level bucket | `chipmaker`, `ip-vendor`, `framework`, `method`, `format`, `standard`, `benchmark`, `research-lab`, `startup`, `model-system` |
 | `subcategory` | Finer role | `mobile-soc`, `edge-npu`, `ptq-tool`, `llm-quant`, `compiler`, `academic`, `inference-runtime` |
 | `technique_focus` | What quantization angle this entity centers on | free text, e.g. `weight-only INT4 PTQ`, `activation outlier smoothing` |
 | `precision_support` | Precisions shipped/supported (hardware) or targeted (software/method) | e.g. `INT8, INT4, FP16`; `W4A16`; `binary/ternary` |

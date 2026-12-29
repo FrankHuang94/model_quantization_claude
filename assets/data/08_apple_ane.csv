@@ -11,5 +11,7 @@ year,chip,line,tops_vendor,ne_cores
 2023,M3,Mac,18.0,16
 2024,A18,iPhone,35.0,16
 2024,M4,Mac,38.0,16
-2025,A19,iPhone,40.0,16
-2025,M5,Mac,45.0,16
+2025,A19 Pro,iPhone,,16
+2025,M5,Mac,,16
+2026,A20 Pro,iPhone,,32
+2026,M6,Mac,,32

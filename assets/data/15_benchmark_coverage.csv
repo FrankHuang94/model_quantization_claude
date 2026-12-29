@@ -1,0 +1,9 @@
+suite,Vision,LLM/genAI,Mobile NPU,tinyML,Quant-specific,Public/comparable
+MLPerf Inference,2,2,1,0,1,2
+MLPerf Mobile,2,1,2,0,1,2
+MLPerf Tiny,1,0,0,2,1,2
+MLPerf Client,2,2,1,0,1,2
+AI-Benchmark (ETH),2,1,2,0,1,1
+Geekbench AI,2,1,2,0,0,1
+Procyon AI,2,1,1,0,0,1
+lm-eval-harness,0,2,0,0,2,2

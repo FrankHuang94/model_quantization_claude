@@ -13,27 +13,21 @@ df = pd.read_csv(os.path.join(DATA, "07_tradeoffs.csv"))
 # ---------------------------------------------------------------------------
 # Chart 1: relative energy per inference + accuracy overlay
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(9.5, 6))
+fig, (ax, ax2) = plt.subplots(2, 1, figsize=(9.5, 7), sharex=True)
 x = np.arange(len(df))
 eff = (1 - df["rel_energy_per_inference"]) * 100  # % energy saved
-bars = ax.bar(x, df["rel_energy_per_inference"], color=PALETTE["blue"], width=0.55,
-              label="Relative energy / inference (vs FP16)")
-ax.set_xticks(x); ax.set_xticklabels(df["precision"])
-ax.set_ylabel("Relative energy per inference (FP16 = 1.0)")
-ax.set_title("Energy per inference and accuracy by quantization level (illustrative)")
+ax.bar(x, df["rel_energy_per_inference"], color=PALETTE["blue"], width=0.5)
+ax.set_ylabel("Relative energy (FP16 = 1)"); ax.set_ylim(0, 1.15)
 for i, (e, s) in enumerate(zip(df["rel_energy_per_inference"], eff)):
-    ax.annotate(f"-{s:.0f}% energy", (i, e), xytext=(0, 4), textcoords="offset points",
-                ha="center", fontsize=8, color=PALETTE["blue"])
-ax2 = ax.twinx()
-ax2.plot(x, df["accuracy_retention"], "-o", color=PALETTE["red"], lw=2.2,
-         label="Accuracy retention (%)")
-ax2.set_ylabel("Accuracy retention (% of FP16)", color=PALETTE["red"])
-ax2.set_ylim(35, 103)
-ax2.grid(False)
-ax2.tick_params(axis="y", colors=PALETTE["red"])
-lines1, labels1 = ax.get_legend_handles_labels()
-lines2, labels2 = ax2.get_legend_handles_labels()
-ax.legend(lines1 + lines2, labels1 + labels2, loc="upper center")
+    if s > 0:
+        ax.annotate(f"−{s:.0f}%", (i, e), xytext=(0, 4), textcoords="offset points", ha="center", fontsize=9)
+ax2.plot(x, df["accuracy_retention"], "-o", color=PALETTE["red"], lw=2.2)
+for i, v in enumerate(df["accuracy_retention"]):
+    ax2.annotate(f"{v:g}%", (i, v), xytext=(0, 8), textcoords="offset points", ha="center", fontsize=9)
+ax2.set_ylabel("Accuracy retention (% of FP16)"); ax2.set_ylim(30, 112)
+ax2.set_xticks(x); ax2.set_xticklabels(df["precision"])
+fig.suptitle("Energy and accuracy by precision, post-training — ILLUSTRATIVE, not measured", fontsize=13, fontweight="bold")
+fig.tight_layout()
 save(fig, "07_energy_efficiency")
 
 # ---------------------------------------------------------------------------
@@ -50,7 +44,7 @@ for k, (col, lbl, c) in enumerate(metrics):
     ax.bar(x + (k-1)*w, df[col], w, color=c, label=lbl)
 ax.set_xticks(x); ax.set_xticklabels(df["precision"])
 ax.set_ylabel("Relative to FP16 (lower = better resource use)")
-ax.set_title("Resource cost by precision: energy, memory, latency (all vs FP16 = 1.0)")
+ax.set_title("Resource cost by precision (FP16 = 1.0) — ILLUSTRATIVE, not measured")
 ax.legend(loc="upper right")
 # accuracy annotation
 for i, a in enumerate(df["accuracy_retention"]):

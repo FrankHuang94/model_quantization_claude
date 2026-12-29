@@ -1,0 +1,15 @@
+device,backend,prefill_tok_s,decode_tok_s,note
+Galaxy S26 Ultra,CPU,557,46.9,
+Galaxy S26 Ultra,GPU,3808,52.1,
+iPhone 17 Pro,CPU,532,25.0,
+iPhone 17 Pro,GPU,2878,56.5,
+MacBook Pro M4 Max,CPU,901,41.6,
+MacBook Pro M4 Max,GPU,7835,160.2,
+M4 Pro,NPU,6746,54.8,4096 context
+Intel Lunar Lake,CPU,435,29.8,
+Intel Lunar Lake,GPU,3751,48.4,
+RTX 4090,GPU,11234,143.4,
+Raspberry Pi 5,CPU,133,7.6,
+Jetson Orin Nano,CPU,109,12.2,
+Jetson Orin Nano,GPU,1142,24.2,
+Dragonwing IQ-8275,NPU,3747,31.7,4096 context

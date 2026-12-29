@@ -18,6 +18,9 @@ cmap = ListedColormap([PALETTE["grid"], PALETTE["amber"], PALETTE["teal"]])
 norm = BoundaryNorm([-0.5, 0.5, 1.5, 2.5], cmap.N)
 fig, ax = plt.subplots(figsize=(9.6, 6.6))
 im = ax.imshow(mat, cmap=cmap, norm=norm, aspect="auto")
+ax.grid(False)
+ax.set_xticks(np.arange(mat.shape[1]+1)-0.5, minor=True); ax.set_yticks(np.arange(mat.shape[0]+1)-0.5, minor=True)
+ax.grid(which="minor", color="white", lw=2); ax.tick_params(which="minor", length=0)
 ax.set_xticks(range(len(df.columns))); ax.set_xticklabels(df.columns)
 ax.set_yticks(range(len(df.index))); ax.set_yticklabels(df.index, fontsize=8.5)
 for i in range(mat.shape[0]):
@@ -25,12 +28,12 @@ for i in range(mat.shape[0]):
         txt = {0: "—", 1: "◐", 2: "●"}[mat[i, j]]
         ax.text(j, i, txt, ha="center", va="center",
                 color="white" if mat[i, j] == 2 else PALETTE["ink"], fontsize=11)
-ax.set_title("Edge silicon × precision-format support (● native · ◐ emerging/partial · — none)")
+ax.set_title("Edge silicon × precision-format support (● listed · ◐ partial or inferred · — not disclosed)")
 ax.set_xlabel("Precision format")
 from matplotlib.patches import Patch
-ax.legend(handles=[Patch(color=PALETTE["teal"], label="native"),
-                   Patch(color=PALETTE["amber"], label="emerging/partial"),
-                   Patch(color=PALETTE["grid"], label="none")],
+ax.legend(handles=[Patch(color=PALETTE["teal"], label="listed by vendor"),
+                   Patch(color=PALETTE["amber"], label="partial / inferred"),
+                   Patch(color=PALETTE["grid"], label="not disclosed")],
           loc="upper left", bbox_to_anchor=(1.01, 1.0))
 plt.setp(ax.get_xticklabels(), rotation=0)
 save(fig, "06_hw_precision_heatmap")
@@ -56,7 +59,7 @@ ax.annotate("Vision CNN / prefill (compute-bound)\nquantize compute → raise ro
             (50, peak/1e12), xytext=(3, peak/1e12*1.15), fontsize=8.2, color=PALETTE["red"])
 ax.set_xlabel("Arithmetic intensity (FLOP / byte)")
 ax.set_ylabel("Attainable throughput (TOPS)")
-ax.set_title("Roofline: quantization helps memory-bound and compute-bound workloads differently")
+ax.set_title("Roofline (model: 40 TOPS, 100 GB/s): two different ways quantization helps")
 ax.legend(loc="lower right")
 save(fig, "06_roofline")
 print("done")

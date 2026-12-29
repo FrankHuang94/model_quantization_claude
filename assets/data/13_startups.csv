@@ -1,16 +1,23 @@
-startup,category,funding_musd,stage,focus
-Multiverse Computing,compression-sw,215,growth,quantum-inspired LLM compression
-d-Matrix,inference-chip,400,growth,digital in-memory compute
-EnCharge AI,inference-chip,144,series-b,analog in-memory compute
-Hailo,edge-chip,340,series-c,edge AI accelerator
-SiMa.ai,edge-chip,270,series-b,edge MLSoC
-Neural Magic,compression-sw,50,acquired,sparsity+quantization (Red Hat)
-Deci AI,compression-sw,55,acquired,model optimization (NVIDIA)
-Axelera AI,inference-chip,120,series-b,in-memory edge accelerator
-Kneron,edge-chip,190,series-b,edge AI chips
-Rain AI,inference-chip,25,series-a,analog compute-in-memory
-Pruna AI,compression-sw,6.5,seed,model optimization framework
-Nota AI,compression-sw,40,growth,edge model compression
-Deeplite,compression-sw,12,seed,quantization tooling
-Latent AI,compression-sw,20,series-a,edge MLOps + quantization
-Femtosense,edge-chip,10,seed,sparsity tiny NPU
+startup,category,funding_musd,status,label,focus
+SiMa.ai,edge-chip,500,independent,$500M · Series C,edge MLSoC
+d-Matrix,inference-chip,450,independent,$450M · Series C,digital in-memory compute
+Axelera AI,inference-chip,450,independent,$450M · growth,in-memory edge accelerator
+Modular,compression-sw,380,acquired,$380M · Qualcomm 2026,compiler and inference engine
+Hailo,edge-chip,340,acquired,$340M · Microchip 2026,edge AI accelerator
+Multiverse Computing,compression-sw,215,independent,$215M · up to $570M more announced,tensor-network compression
+Kneron,edge-chip,190,independent,$190M · IPO preparation reported,edge AI chips
+Mythic,inference-chip,175,independent,≥$175M · restarted 2025,analog compute-in-memory
+EnCharge AI,inference-chip,144,independent,$144M · Series B,analog in-memory compute
+OctoAI,compression-sw,132,acquired,$132M · NVIDIA 2024,TVM optimization
+Untether AI,inference-chip,125,closed,≥$125M · closed 2025,at-memory compute
+Quadric,edge-chip,72,independent,$72M · Series C,programmable NPU IP
+Deci AI,compression-sw,55,acquired,$55M · NVIDIA 2024,model optimization
+Neural Magic,compression-sw,50,acquired,$50M · Red Hat 2024,sparsity + quantization
+Nota AI,compression-sw,40,listed,$40M · KOSDAQ 2025,edge model compression
+Rain AI,inference-chip,25,closed,$25M · defunct,analog compute-in-memory
+Latent AI,compression-sw,22.5,independent,$22.5M · Series A,edge MLOps + quantization
+PrismML,compression-sw,16.25,independent,$16M · early stage,1-bit and ternary LLMs
+Femtosense,edge-chip,10,independent,$10M · seed,sparsity tiny NPU
+Deeplite,compression-sw,8,acquired,$8M · STMicro 2025,very-low-bit quantization
+Pruna AI,compression-sw,6.5,independent,$6.5M · seed,optimization framework
+Embedl,compression-sw,6,independent,$6M · seed,hardware-aware compression

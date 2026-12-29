@@ -1,11 +1,14 @@
 lab,landmark_methods,focus
-MIT HAN Lab,5,efficiency+quant
+MIT HAN Lab,5,efficiency + co-design
 Qualcomm AI Research,4,PTQ methods
-IST Austria (Alistarh),4,GPTQ/sparse
+IST Austria (Alistarh),4,GPTQ / sparse
 UW / Dettmers,4,LLM quant tooling
-Berkeley (Keutzer),4,mixed-precision/KV
-Microsoft Research,3,BitNet/ZeroQuant
+Berkeley (Keutzer),4,mixed precision / KV
+Google / DeepMind,4,INT8 scheme / TurboQuant / QAT
+NVIDIA Research,3,FP8 / NVFP4 / low-bit training
+Meta,3,LLM-QAT / SpinQuant
+Microsoft Research,3,BitNet / ZeroQuant
 Cornell (De Sa),2,QuIP codebooks
-Meta FAIR,3,rotation/SpinQuant
-Google/DeepMind,3,foundational INT8
-ETH Zurich,2,GPTQ/systems
+ETH Zurich,2,QuaRot / GPTQ co-author
+Rice University,1,KIVI
+Apple ML Research,1,2-bit on-device QAT

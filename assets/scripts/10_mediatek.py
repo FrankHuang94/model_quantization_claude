@@ -1,53 +1,37 @@
-"""Section 10 charts: Dimensity APU roadmap; MediaTek vs Qualcomm precision positioning."""
+"""Section 10 charts: Dimensity NPU timeline; MediaTek vs Qualcomm listed formats."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-import pandas as pd
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
-from chartstyle import apply_style, PALETTE, save
+from chartstyle import apply_style, PALETTE, save, tr
 DATA = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 apply_style()
 
 df = pd.read_csv(os.path.join(DATA, "10_mediatek.csv"))
-
-# ---------------------------------------------------------------------------
-# Chart 1: Dimensity APU roadmap (capability milestones over time)
-# ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(11, 5.6))
-milestones = {
-    2021: "APU 590\nINT8/FP16",
-    2022: "APU 690\nhigher throughput",
-    2023: "APU 790\nINT4 + transformer accel",
-    2024: "APU 890\non-device LLM + spec. decode",
-    2025: "next APU\nFP8 + LiteRT-NeuroPilot",
-}
-xs = list(milestones.keys())
-ax.plot(xs, [1]*len(xs), color=PALETTE["teal"], lw=2, zorder=1)
-for x, txt in milestones.items():
-    ax.scatter(x, 1, s=180, color=PALETTE["blue"], edgecolor="white", zorder=3)
-    ax.annotate(txt, (x, 1), xytext=(0, 18 if x % 2 == 1 else -34),
-                textcoords="offset points", ha="center", fontsize=8.4, color=PALETTE["ink"])
-    ax.annotate(df[df.year==x].chip.values[0], (x, 1), xytext=(0, 6),
-                textcoords="offset points", ha="center", fontsize=7, color=PALETTE["muted"])
-ax.set_ylim(0.4, 1.6); ax.set_yticks([])
-ax.set_xlim(2020.5, 2025.7)
+fig, ax = plt.subplots(figsize=(12.5, 5.2))
+ax.plot(df["year"], [1]*len(df), color=PALETTE["teal"], lw=2, zorder=1)
+for i, r in df.iterrows():
+    up = i % 2 == 0
+    ax.scatter(r["year"], 1, s=150, color=PALETTE["blue"], edgecolor="white", lw=2, zorder=3)
+    ax.annotate(f"{r['chip']}\n{r['apu']} · {r['date']}\n" + tr(r["note"]), (r["year"], 1), xytext=(0, 22 if up else -22),
+                textcoords="offset points", ha="center", va="bottom" if up else "top", fontsize=8.8,
+                arrowprops=dict(arrowstyle="-", color=PALETTE["muted"], lw=0.8))
+ax.set_ylim(0.72, 1.28); ax.set_yticks([]); ax.set_xlim(2021.4, 2027.2); ax.set_xticks(range(2022, 2028))
+ax.spines["left"].set_visible(False); ax.grid(False)
 ax.set_xlabel("Year")
-ax.set_title("MediaTek Dimensity APU quantization capability roadmap")
+ax.set_title("MediaTek Dimensity flagships: what each generation added for quantized inference")
 save(fig, "10_mediatek_roadmap")
 
-# ---------------------------------------------------------------------------
-# Chart 2: precision support MediaTek vs Qualcomm (side-by-side)
-# ---------------------------------------------------------------------------
-formats = ["FP16", "INT16", "INT8", "INT4", "FP8", "INT2"]
-mtk = [2, 2, 2, 2, 1, 0]   # 2 native, 1 emerging, 0 none (2025 flagship)
-qc =  [2, 2, 2, 2, 2, 2]
-x = np.arange(len(formats)); w = 0.38
-fig, ax = plt.subplots(figsize=(9.5, 5.6))
-ax.bar(x - w/2, mtk, w, color=PALETTE["blue"], label="MediaTek Dimensity 9500")
-ax.bar(x + w/2, qc, w, color=PALETTE["amber"], label="Qualcomm 8 Elite Gen 5")
-ax.set_xticks(x); ax.set_xticklabels(formats)
-ax.set_yticks([0, 1, 2]); ax.set_yticklabels(["none", "emerging", "native"])
-ax.set_title("Disclosed precision support: MediaTek vs. Qualcomm 2025 flagships")
-ax.legend()
+d = pd.read_csv(os.path.join(DATA, "10_mediatek_vs_qualcomm.csv"))
+fig, ax = plt.subplots(figsize=(10, 3.6))
+cols = [("mediatek_9500_9600pro", "MediaTek Dimensity 9500 / 9600 Pro", PALETTE["teal"]),
+        ("qualcomm_8elite_gen6", "Qualcomm 8 Elite Gen 6 family", PALETTE["blue"])]
+for yi, (c, _, color) in enumerate(cols):
+    for xi, v in enumerate(d[c]):
+        ax.scatter(xi, yi, s=420, color=color if v == 2 else "white", edgecolor=color if v == 2 else PALETTE["slate"], lw=1.4, zorder=3)
+ax.set_xticks(range(len(d))); ax.set_xticklabels(d["format"]); ax.set_yticks([0, 1]); ax.set_yticklabels([l for _, l, _ in cols])
+ax.set_ylim(-0.6, 1.6); ax.invert_yaxis(); ax.grid(False)
+ax.set_title("Formats each vendor lists for its 2025–26 flagship NPUs (filled = listed)")
 save(fig, "10_mediatek_vs_qualcomm")
 print("done")

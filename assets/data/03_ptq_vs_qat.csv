@@ -1,0 +1,6 @@
+precision,ptq,qat
+INT8,99.6,99.9
+INT6,98.5,99.6
+INT4,94,98.2
+INT3,80,93
+INT2,52,78

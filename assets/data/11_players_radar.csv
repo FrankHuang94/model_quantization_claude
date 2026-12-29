@@ -1,7 +1,7 @@
 player,silicon_breadth,tooling_maturity,ondevice_llm,quant_research,market_reach,openness
 NVIDIA,9,10,9,9,7,6
-Intel,7,9,7,7,8,9
-Google,7,9,8,9,8,8
+Intel,8,9,7,7,8,9
+Google,7,9,9,9,8,9
 AMD,7,6,6,5,7,7
 ARM,6,6,5,5,9,7
 Samsung,7,5,5,5,7,4

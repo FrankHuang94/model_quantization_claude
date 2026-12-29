@@ -1,0 +1,13 @@
+capability,start
+INT8 Core ML quantization,2017
+Weight palettization (1–8 bit),2021
+MLX framework,2023
+Per-grouped-channel palettization,2024
+INT4 block-wise weights,2024
+Stateful KV cache (Core ML),2024
+"On-device model, 3.7-bit average",2024
+GPU Neural Accelerators,2025
+"On-device model, 2-bit QAT",2025
+"Core AI (FP4/FP8 weights, QAT)",2026
+Neural Engine FP8 (A20 Pro),2026
+20B sparse model served from flash,2026

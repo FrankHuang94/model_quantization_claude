@@ -23,7 +23,7 @@ ax.invert_xaxis()
 ax.set_xticks(df["bits"])
 ax.set_xlabel("Bit-width")
 ax.set_ylabel("Accuracy / quality retention (% of FP16)")
-ax.set_title("Accuracy degradation by bit-width across model classes (illustrative)")
+ax.set_title("Accuracy after post-training quantization by model class — ILLUSTRATIVE, not measured")
 ax.axvspan(4.5, 8.5, color=PALETTE["green"], alpha=0.06)
 ax.axvspan(3.5, 4.5, color=PALETTE["amber"], alpha=0.08)
 ax.axvspan(0.5, 3.5, color=PALETTE["red"], alpha=0.06)
@@ -36,30 +36,22 @@ save(fig, "04_accuracy_by_bitwidth")
 
 # ---------------------------------------------------------------------------
 # Chart 2: numeric format map — dynamic range vs relative precision
-# x = log10 dynamic range (orders of magnitude of representable magnitudes)
-# y = effective mantissa/precision bits (uniform-equivalent)
+# Range is computed as log10(max / smallest positive), subnormals included.
 # ---------------------------------------------------------------------------
-fmts = [
-    # name, log10 dynamic range, precision bits, total bits, family
-    ("INT2",      0.5, 2.0, 2,  "int"),
-    ("INT4",      1.0, 4.0, 4,  "int"),
-    ("INT8",      2.4, 8.0, 8,  "int"),
-    ("NF4",       1.3, 4.0, 4,  "nonuniform"),
-    ("FP4 (E2M1)",1.8, 1.0, 4,  "float"),
-    ("FP6 (E3M2)",3.0, 2.0, 6,  "float"),
-    ("FP8 E4M3",  5.7, 3.0, 8,  "float"),
-    ("FP8 E5M2",  9.5, 2.0, 8,  "float"),
-    ("FP16",     12.0, 10.0, 16, "float"),
-    ("BF16",     38.0, 7.0, 16, "float"),
-]
+fm = pd.read_csv(os.path.join(DATA, "04_format_range.csv"))
+fm["decades"] = np.log10(fm["max_value"] / fm["min_positive"])
 fam_c = {"int": PALETTE["blue"], "float": PALETTE["red"], "nonuniform": PALETTE["green"]}
 fig, ax = plt.subplots(figsize=(9.8, 6.2))
-for name, dr, prec, tb, fam in fmts:
-    ax.scatter(dr, prec, s=90 + tb*18, color=fam_c[fam], edgecolor="white",
-               linewidth=1.2, alpha=0.9, zorder=3)
-    ax.annotate(name, (dr, prec), xytext=(7, 4), textcoords="offset points",
-                fontsize=8.4, color=PALETTE["ink"])
-ax.set_xlabel("Dynamic range  (orders of magnitude, log10 of max/min representable)")
+for _, r in fm.iterrows():
+    ax.scatter(r["decades"], r["precision_bits"], s=90 + r["total_bits"]*18, color=fam_c[r["family"]],
+               edgecolor="white", linewidth=1.2, alpha=0.9, zorder=3)
+    ax.annotate(f"{r['format']}  ({r['decades']:.1f})", (r["decades"], r["precision_bits"]),
+                xytext=(0, 14) if r["format"] == "INT4" else (9, -14) if r["format"] == "NF4" else (9, 5),
+                textcoords="offset points", fontsize=8.4, color=PALETTE["ink"])
+ax.set_xscale("log"); ax.set_xlim(0.22, 180)
+ax.set_xticks([0.3, 1, 3, 10, 30, 80]); ax.set_xticklabels(["0.3", "1", "3", "10", "30", "80"])
+ax.minorticks_off()
+ax.set_xlabel("Dynamic range in decades: log10(max / smallest positive), log scale")
 ax.set_ylabel("Precision  (mantissa / uniform-equivalent bits)")
 ax.set_title("Numeric format map: dynamic range vs. precision (bubble size ∝ total bits)")
 from matplotlib.lines import Line2D

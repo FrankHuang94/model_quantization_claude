@@ -17,7 +17,7 @@ fcolor = {"FP16": PALETTE["slate"], "INT16": PALETTE["cyan"], "INT8": PALETTE["b
 # ---------------------------------------------------------------------------
 # Chart 1: precision-support matrix across Snapdragon generations (dot grid)
 # ---------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(11, 6))
+fig, ax = plt.subplots(figsize=(11, 7))
 for yi, (_, r) in enumerate(df.iterrows()):
     present = set(str(r["precisions"]).split(";"))
     for xi, f in enumerate(formats):
@@ -37,15 +37,18 @@ save(fig, "09_qualcomm_precision_matrix")
 # ---------------------------------------------------------------------------
 # Chart 2: format-introduction timeline (when each format first appeared)
 # ---------------------------------------------------------------------------
-intro = {"INT8/INT16": 2019, "FP16": 2020, "INT4": 2022, "INT2": 2025, "FP8": 2025}
+intro = {}
+for _, r in df.iterrows():
+    for f in str(r["precisions"]).split(";"):
+        intro.setdefault(f, r["year"])
 fig, ax = plt.subplots(figsize=(10, 5))
 items = sorted(intro.items(), key=lambda x: x[1])
 for i, (f, y) in enumerate(items):
-    ax.plot([y, 2026], [i, i], color=PALETTE["teal"], lw=6, alpha=0.35, solid_capstyle="round")
+    ax.plot([y, 2027], [i, i], color=PALETTE["teal"], lw=6, alpha=0.35, solid_capstyle="round")
     ax.scatter(y, i, s=160, color=PALETTE["blue"], edgecolor="white", zorder=3)
-    ax.annotate(f"{f} — first in {y}", (y, i), xytext=(8, 0), textcoords="offset points",
+    ax.annotate(f"{f} — first in {y}", (y, i), xytext=(-4, 13), textcoords="offset points",
                 va="center", fontsize=9, color=PALETTE["ink"])
-ax.set_yticks([]); ax.set_xlim(2018.5, 2027.5)
+ax.set_yticks([]); ax.set_xlim(2018.5, 2027.3); ax.set_ylim(-0.4, len(items) - 0.4)
 ax.set_xlabel("Year first supported in shipping Snapdragon NPU")
 ax.set_title("Qualcomm Hexagon: precision-format introduction timeline")
 save(fig, "09_qualcomm_format_timeline")

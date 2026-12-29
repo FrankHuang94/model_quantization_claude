@@ -1,0 +1,8 @@
+npu,tops,note
+Qualcomm Snapdragon X2 Elite,80,INT8; one SKU 85
+AMD Ryzen AI 400 (XDNA 2),60,top SKU
+Intel NPU 5 (Core Ultra Series 3),50,
+AMD Ryzen AI 300 (XDNA 2),50,INT8
+Qualcomm Snapdragon X,45,INT8
+Apple M4 Neural Engine,38,last figure published
+Intel NPU (Meteor Lake),11,

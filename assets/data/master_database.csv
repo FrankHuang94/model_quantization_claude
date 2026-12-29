@@ -1,68 +1,68 @@
 entity,category,subcategory,technique_focus,precision_support,maturity,key_differentiator,notable_output,source_confidence,section_ref
-GPTQ,method,llm-quant,weight-only error-compensation PTQ,W4;W3,production-shipped,Hessian-based one-shot 4-bit weights,GPTQ paper + AutoGPTQ/GPTQModel,paper,05;16
-AWQ,method,llm-quant,activation-aware weight scaling,W4;W3,production-shipped,Protects salient weights; reorder-free kernels,AWQ paper + AutoAWQ,paper,05;16
+GPTQ,method,llm-quant,weight-only error-compensation PTQ,W4;W3,production-shipped,Hessian-based one-shot 4-bit weights,GPTQ paper; GPTQModel; LLM Compressor,paper,05;16
+AWQ,method,llm-quant,activation-aware weight scaling,W4,production-shipped,Protects salient weights; reorder-free kernels,AWQ paper; LLM Compressor (AutoAWQ retired 2025),paper,05;16
 SmoothQuant,method,llm-quant,activation outlier migration,W8A8,production-shipped,Migrates activation outliers into weights,SmoothQuant paper,paper,05;16
 LLM.int8(),method,llm-quant,mixed-precision outlier decomposition,W8A8,production-shipped,No-loss INT8 via outlier FP16 path,bitsandbytes,paper,05;16
 NF4/QLoRA,method,llm-quant,non-uniform 4-bit + adapter finetune,W4,production-shipped,NormalFloat4 + single-GPU finetuning,QLoRA paper + bitsandbytes,paper,05;16
 GGUF k-quants,framework,llm-quant,hierarchical mixed-bit block quant,2-8 bit,production-shipped,Dominant local-LLM distribution format,llama.cpp,sdk-docs,05;16
 HQQ,method,llm-quant,fast calibration-free quant,W4;W3;W2,sdk-limited,Minutes-scale data-free quantization,HQQ release,sdk-docs,05;16
 SpQR,method,llm-quant,sparse outlier isolation,~3.5-bit,research-only,Near-lossless sub-4-bit via sparse outliers,SpQR paper,paper,05;16
-QuIP#,method,llm-quant,rotation + E8 lattice codebook,W2;W3,sdk-limited,SOTA 2-bit accuracy,QuIP# paper,paper,05;16
+QuIP#,method,llm-quant,rotation + E8 lattice codebook,W2;W3,sdk-limited,Strongest fast 2-bit post-training method,QuIP# paper,paper,05;16
 AQLM,method,llm-quant,additive multi-codebook VQ,W2;W3,sdk-limited,Additive codebook 2-bit,AQLM paper,paper,05;16
-QuaRot/SpinQuant,method,llm-quant,rotation-enabled W4A4,W4A4,research-only,Rotations enable 4-bit activations,QuaRot/SpinQuant papers,paper,05;16
-KIVI/KVQuant,method,llm-quant,KV-cache quantization,KV 2-4 bit,production-shipped,Per-channel keys per-token values,KIVI/KVQuant papers,paper,05;16
+QuaRot/SpinQuant,method,llm-quant,rotation-enabled W4A4,W4A4,research-only,Rotations enable integer 4-bit activations,QuaRot/SpinQuant papers,paper,05;16
+KIVI/KVQuant,method,llm-quant,KV-cache quantization,KV 2-4 bit,sdk-limited,"Per-channel keys, per-token values at 2-4 bits",KIVI/KVQuant papers,paper,05;16
 OmniQuant,method,llm-quant,learned equivalent transforms,W4A4;W4,sdk-limited,Learned scaling/clipping,OmniQuant paper,paper,05;16
-BitNet b1.58,method,llm-quant,quantization-native ternary training,1.58-bit,research-only,Trains ternary from scratch,BitNet paper (Microsoft),paper,04;05;16
-FP8 (E4M3/E5M2),format,numeric,low-bit floating point,W8A8 float,production-shipped,OCP standard 8-bit float,OCP FP8 spec,official-spec,04;16
-MXFP4,format,numeric,microscaling block FP4,W4A4 float,sdk-limited,Block FP with shared scale,OCP MX spec,official-spec,04;16
-Apple,chipmaker,mobile-soc,ANE + Core ML palettization/INT4,INT8;INT4;palettized 1-8bit;FP16,production-shipped,Whole-stack co-design; unified memory; Apple Intelligence,A19/M5 ANE + Apple Intelligence ~3B,official-spec;inferred,08;16
+BitNet b1.58,method,llm-quant,quantization-native ternary training,1.58-bit,sdk-limited,Ternary from scratch; runs on MediaTek NPU 990,BitNet b1.58 2B4T (2.4B parameters),paper,04;05;10;16
+FP8 (E4M3/E5M2),format,numeric,low-bit floating point,W8A8 float,production-shipped,Standard 8-bit float; on 2025-26 flagship phones,OCP FP8 spec,official-spec,04;16
+MXFP4,format,numeric,microscaling block FP4,W4A4 float,production-shipped,Block FP4 with power-of-two scale per 32 values,OCP MX v1.1.0; gpt-oss weights,official-spec,04;16
+Apple,chipmaker,mobile-soc,ANE + GPU/CPU accelerators; 2-bit QAT,W2 (own model);INT4;INT8;palettized 1-8bit;FP8;FP16,production-shipped,Ships 2-bit weights at mass scale; opaque hardware,A20 Pro and M6 (Dual 16-core Neural Engine),official-spec;inferred,08;16
 Core ML / coremltools,framework,ptq-tool,palettization + linear + joint compression,INT8;INT4;1-8bit palettize,production-shipped,Codebook palettization tuned for ANE,coremltools,sdk-docs,08;16
 MLX,framework,inference-runtime,group-wise low-bit quant + on-device finetune,INT4;lower,production-shipped,Unified-memory native LLM framework,mlx-lm,sdk-docs,08;16
-Apple Intelligence,model-system,on-device-llm,mixed ~3.5-4 bit base + LoRA adapters,~3.5-4 bit avg,production-shipped,Quantized 3B base + swappable adapters + PCC,on-device foundation model,press;inferred,08;16
-Qualcomm,chipmaker,mobile-soc,Hexagon NPU broad-precision + micro-tile,INT2;INT4;INT8;INT16;FP8;FP16,production-shipped,Broadest disclosed mobile precision support,Snapdragon 8 Elite Gen 5 Hexagon,official-spec,09;16
+Apple Intelligence,model-system,on-device-llm,2-bit QAT base + LoRA adapters; 20B sparse model in flash,W2 (2025);KV INT8;embeddings INT4;2026 not disclosed,production-shipped,Largest deployed 2-bit LLM; experts loaded from flash,AFM 2025; AFM 3 Core and Core Advanced,paper;official-spec,08;16
+Qualcomm,chipmaker,mobile-soc,Hexagon NPU broad-precision + micro-tile,INT2;INT4;INT8;INT16;FP8;FP16,production-shipped,Broadest published format list on phones; owns Modular,Snapdragon 8 Elite Gen 6 / Extreme Gen 6; X2 Elite,official-spec,09;16
 AIMET,framework,ptq-tool,DFQ + AdaRound PTQ + QAT + mixed precision,INT4;INT8;INT16,production-shipped,Ships Qualcomm's own DFQ/AdaRound methods,AIMET open source,sdk-docs,09;16
 AI Engine Direct (QNN),framework,compiler,NPU compile + deploy,INT2;INT4;INT8;FP8;FP16,production-shipped,Low-level Hexagon deployment SDK,QNN SDK,sdk-docs,09;16
 Qualcomm AI Hub,framework,inference-runtime,auto-optimize + compile for Snapdragon,INT4;INT8,production-shipped,Accessible model optimization service,AI Hub,sdk-docs,09;16
 Qualcomm AI Research,research-lab,academic,PTQ technique invention,INT4;INT8;low-bit,production-shipped,Invented DFQ and AdaRound,DFQ/AdaRound papers,paper,09;12;16
-MediaTek,chipmaker,mobile-soc,APU + transformer accelerator,INT4;INT8;INT16;FP16;FP8,production-shipped,Silicon parity + deep LiteRT integration,Dimensity 9500 APU,official-spec,10;16
+MediaTek,chipmaker,mobile-soc,NPU with ternary mode + KV-cache compression,BitNet 1.58-bit;INT4;INT8;INT16;FP8;FP16,production-shipped,First phone NPU with BitNet; deep LiteRT integration,Dimensity 9500 (NPU 990); 9600 Pro (NPU 1090),official-spec,10;16
 NeuroPilot,framework,ptq-tool,INT8/INT4 quant + Gen-AI SDK,INT4;INT8,production-shipped,APU deployment + LLM optimization,NeuroPilot Gen-AI SDK,sdk-docs,10;16
-Samsung,chipmaker,mobile-soc,Exynos NPU + PIM research,INT8;INT4;FP16,production-shipped,Vertical integration silicon+memory+devices,Galaxy AI + Exynos NPU,inferred,11;16
-Google,chipmaker,mobile-soc,Tensor SoC + Edge TPU INT8,INT8;INT4,production-shipped,Reference toolchain + on-device models,Tensor G-series + Gemini Nano,official-spec;inferred,11;16
-LiteRT (TFLite),framework,inference-runtime,reference mobile quant toolchain,INT8;INT4,production-shipped,Defined mobile quantization; delegate arch,LiteRT / LiteRT-LM,sdk-docs,11;16
-NVIDIA,chipmaker,edge-npu,Jetson GPU+tensor FP4/FP8,INT8;INT4;FP8;FP4,production-shipped,Tooling + format leader,Jetson + TensorRT,official-spec,11;16
-TensorRT / TensorRT-LLM,framework,inference-runtime,most mature quant inference stack,INT8;INT4;FP8;FP4,production-shipped,Reference performance toolchain,TensorRT-LLM,sdk-docs,11;16
-Intel,chipmaker,edge-npu,Core Ultra NPU + OpenVINO,INT8;INT4;FP8,production-shipped,Open portable tooling; runtime-decides,Core Ultra NPU5 + OpenVINO,official-spec,11;16
-OpenVINO / Neural Compressor,framework,ptq-tool,cross-hardware quant toolkit,INT8;INT4;FP8,production-shipped,Open framework-agnostic quantization,OpenVINO NNCF + Neural Compressor,sdk-docs,11;16
-AMD,chipmaker,edge-npu,Ryzen AI XDNA2 Block FP16,INT4;INT8;BF16;BlockFP16,production-shipped,Block FP16 bet + transformer HW primitives,Ryzen AI 300 XDNA2,official-spec,11;16
-ARM,ip-vendor,edge-npu,Ethos IP + KleidiAI integer kernels,INT8;INT4,production-shipped,Ubiquitous integer IP across edge,Ethos-U/N + KleidiAI + CMSIS-NN,sdk-docs,11;16
-Huawei,chipmaker,mobile-soc,DaVinci NPU + Ascend,INT8;INT4;FP16,production-shipped,Vertically integrated; China domestic,Ascend + Kirin DaVinci + MindSpore,inferred,11;16
+Samsung,chipmaker,mobile-soc,Exynos NPU + PIM research,INT8;INT4;FP16,production-shipped,Vertical integration silicon+memory+devices,Exynos 2600 (32K MAC); Exynos 2700 (40K MAC),press;inferred,11;16
+Google,chipmaker,mobile-soc,Tensor SoC + Edge TPU + Coral NPU,INT8;INT4,production-shipped,Reference toolchain + open QAT models,Tensor G6; Gemini Nano; Coral NPU design,official-spec;inferred,11;16
+LiteRT (TFLite),framework,inference-runtime,reference mobile quant toolchain,INT8;INT4;mixed 2/4/8-bit,production-shipped,Defined mobile quantization; delegate arch,LiteRT; LiteRT-LM,sdk-docs,11;16
+NVIDIA,chipmaker,edge-npu,Jetson GPU+tensor FP4/FP8,INT8;INT4;FP8;FP4,production-shipped,Tooling + format leader,Jetson Thor (T5000/T4000); NVFP4,official-spec,11;16
+TensorRT / TensorRT-LLM,framework,inference-runtime,most mature quant inference stack,INT8;INT4;FP8;NVFP4,production-shipped,Reference performance toolchain,TensorRT-LLM; TensorRT Edge-LLM,sdk-docs,11;16
+Intel,chipmaker,edge-npu,Core Ultra NPU + OpenVINO,INT8;INT4;FP8;FP16,production-shipped,Open portable tooling; runtime-decides,NPU 5 (Core Ultra Series 3),official-spec,11;16
+OpenVINO / Neural Compressor,framework,ptq-tool,cross-hardware quant toolkit,INT2;INT3;INT4;INT8;FP8,production-shipped,Open framework-agnostic quantization,OpenVINO 2026 + NNCF; Neural Compressor 3.10,sdk-docs,11;16
+AMD,chipmaker,edge-npu,Ryzen AI XDNA2 Block FP16,INT4;INT8;BF16;BlockFP16,production-shipped,Block FP16 bet + transformer HW primitives,"Ryzen AI 400 (XDNA 2, up to 60 TOPS)",official-spec,11;16
+ARM,ip-vendor,edge-npu,Ethos IP + KleidiAI integer kernels,INT8;INT4,production-shipped,Ubiquitous integer IP across edge,Ethos-U85; KleidiAI; CMSIS-NN,sdk-docs,11;16
+Huawei,chipmaker,mobile-soc,Ascend 950 low-bit float + Kirin NPU,INT4;INT8;FP16;FP8;MXFP4;HiF8,production-shipped,Own HiF8 format; China domestic stack,Ascend 950PR (Atlas 350); CANN; MindSpore,press;inferred,11;16
 MIT HAN Lab,research-lab,academic,efficiency + algorithm-hardware co-design,W4;W8A8,production-shipped,Co-design; AWQ+SmoothQuant+TinyML,AWQ / SmoothQuant / Deep Compression,paper,12;16
 IST Austria (Alistarh),research-lab,academic,rigorous LLM compression + systems,W4;W3;sparse,production-shipped,GPTQ + Marlin fast kernels,GPTQ / SpQR / Marlin,paper,12;16
 UW/CMU (Dettmers),research-lab,academic,accessible LLM quantization tooling,W8;W4,production-shipped,Democratization via bitsandbytes/QLoRA,LLM.int8 / QLoRA / NF4,paper,12;16
 UC Berkeley (Keutzer),research-lab,academic,mixed precision + KV cache,mixed;KV,production-shipped,Hessian-aware mixed precision,HAWQ / SqueezeLLM / KVQuant,paper,12;16
-Microsoft Research,research-lab,academic,quantization-native + serving,1.58-bit;W8A8,research-only,BitNet native low-bit training,BitNet / ZeroQuant / LLM-QAT,paper,12;16
+Microsoft Research,research-lab,academic,quantization-native + serving,1.58-bit;W8A8,sdk-limited,BitNet native low-bit training,BitNet; ZeroQuant,paper,12;16
 Cornell (De Sa),research-lab,academic,extreme low-bit theory,W2;W3,sdk-limited,Incoherence + lattice codebooks,QuIP / QuIP#,paper,12;16
-Meta FAIR,research-lab,academic,rotation + edge deploy,W4A4,sdk-limited,SpinQuant learned rotations,SpinQuant / ExecuTorch,paper,12;16
-Google Research/DeepMind,research-lab,academic,foundational INT8 + tooling,INT8,production-shipped,Integer-arithmetic INT8 scheme,Jacob et al INT8 / LiteRT,paper,12;16
-ETH Zurich (Hoefler),research-lab,academic,compression systems,W4,production-shipped,GPTQ co-author + HPC systems,GPTQ (co),paper,12;16
-Multiverse Computing,startup,compression-sw,tensor-network LLM compression,low-bit,sdk-limited,Quantum-inspired compression CompactifAI,CompactifAI + $215M raise,press,13;16
-d-Matrix,startup,inference-chip,digital in-memory compute,low-bit,sdk-limited,DIMC for LLM inference; unicorn,Corsair,press,13;16
-EnCharge AI,startup,inference-chip,analog in-memory compute,low-bit analog,research-only,Analog CIM energy efficiency,$144M Series B,press,13;16
-Hailo,startup,edge-chip,INT8/INT4 edge accelerator,INT4;INT8,production-shipped,Dedicated edge AI processor,Hailo-8/10,press,13;16
-SiMa.ai,startup,edge-chip,edge MLSoC,INT8,production-shipped,Power-efficient embedded ML,MLSoC,press,13;16
+Meta (FAIR / Reality Labs),research-lab,academic,"QAT, rotation + edge deploy",W4A4,sdk-limited,SpinQuant learned rotations,LLM-QAT; SpinQuant; ExecuTorch,paper,12;16
+Google Research/DeepMind,research-lab,academic,"INT8 scheme, KV cache, QAT models",INT8;KV ~3-bit;W2/W4,production-shipped,From INT8 arithmetic to TurboQuant and Gemma QAT,Jacob et al.; TurboQuant; Gemma 4 QAT,paper,12;16
+ETH Zurich (Hoefler),research-lab,academic,compression systems,W4,production-shipped,GPTQ co-author + HPC systems,QuaRot; GPTQ (co-author),paper,12;16
+Multiverse Computing,startup,compression-sw,tensor-network LLM compression,low-bit,sdk-limited,Quantum-inspired compression CompactifAI,CompactifAI; Series C up to $570M announced,press,13;16
+d-Matrix,startup,inference-chip,digital in-memory compute,low-bit,production-shipped,Digital in-memory compute at $2B valuation,Corsair (full production June 2026),press,13;16
+EnCharge AI,startup,inference-chip,analog in-memory compute,low-bit analog,sdk-limited,Analog CIM energy efficiency,EN100 (shipments unconfirmed),press,13;16
+Hailo,startup,edge-chip,INT8/INT4 edge accelerator,INT4;INT8,production-shipped,Edge processor; acquired by Microchip 2026,Hailo-8/10,press,13;16
+SiMa.ai,startup,edge-chip,edge MLSoC,INT8,production-shipped,Edge MLSoC; $1.45B valuation,Modalix / MLSoC,press,13;16
 Kneron,startup,edge-chip,edge AI chips,INT4;INT8,production-shipped,Reconfigurable edge NPU,KL-series,press,13;16
-Axelera AI,startup,inference-chip,in-memory edge accelerator,INT8,sdk-limited,European CIM edge,Metis,press,13;16
-Neural Magic,startup,compression-sw,sparsity + quantization,INT8;W4;sparse,production-shipped,CPU/GPU sparse-quant (Red Hat),DeepSparse/nm-vllm,press,13;16
-Deci AI,startup,compression-sw,NAS + quant + compile,INT8;W4,production-shipped,AutoNAC optimization (NVIDIA),AutoNAC,press,13;16
-Nota AI,startup,compression-sw,edge model compression,INT8;INT4,production-shipped,Automotive/device compression,NetsPresso,press,13;16
-Rain AI,startup,inference-chip,analog compute-in-memory,low-bit analog,research-only,Brain-inspired analog,analog CIM,press,13;16
+Axelera AI,startup,inference-chip,in-memory edge accelerator,INT8,sdk-limited,European digital CIM; >$450M raised,Metis; Europa,press,13;16
+Neural Magic,startup,compression-sw,sparsity + quantization,INT8;W4;sparse,production-shipped,CPU/GPU sparse-quant (Red Hat),LLM Compressor; acquired by Red Hat 2024,press,13;16
+Deci AI,startup,compression-sw,NAS + quant + compile,INT8;W4,production-shipped,AutoNAC optimization (NVIDIA),AutoNAC; acquired by NVIDIA 2024,press,13;16
+Nota AI,startup,compression-sw,edge model compression,INT8;INT4,production-shipped,Listed on KOSDAQ 2025; Exynos 2600 partner,NetsPresso,press,13;16
+Rain AI,startup,inference-chip,analog compute-in-memory,low-bit analog,research-only,Defunct in practice after failed 2025 round,analog CIM,press,13;16
 Latent AI,startup,compression-sw,edge MLOps + quant,INT8;INT4,production-shipped,Defense/enterprise edge,LEIP,press,13;16
-Deeplite,startup,compression-sw,very-low-bit quantization,sub-4-bit,sdk-limited,Extreme edge compression,Deeplite Neutrino,press,13;16
+Deeplite,startup,compression-sw,very-low-bit quantization,sub-4-bit,sdk-limited,Acquired by STMicroelectronics 2025,Deeplite Neutrino,press,13;16
 Femtosense,startup,edge-chip,sparsity tiny NPU,INT8;sparse,sdk-limited,Ultra-low-power always-on,SPU,press,13;16
 Pruna AI,startup,compression-sw,cache+prune+quant+distill,INT8;W4,sdk-limited,Open-source comprehensive optimization,Pruna OSS,press,13;16
-MLPerf / MLCommons,benchmark,benchmark,accuracy-constrained inference benchmark,INT8;FP8;INT4,production-shipped,Cross-vendor accuracy-constrained comparison,MLPerf Inference/Mobile/Tiny/Client,official-spec,15;16
-ONNX (quantization spec),standard,exchange,QDQ/QOperator quant representation,INT8;INT4,production-shipped,Cross-vendor quantized-model exchange,ONNX quant spec,sdk-docs,15;16
-OCP MX formats,standard,numeric,microscaling block-FP standard,MXFP4;MXFP8;MXINT8,sdk-limited,Cross-vendor sub-8-bit format standard,OCP Microscaling spec,official-spec,04;15;16
+MLPerf / MLCommons,benchmark,benchmark,accuracy-constrained inference benchmark,INT8;FP8;INT4,production-shipped,Cross-vendor accuracy-constrained comparison,Inference v6.1 (Edge Agentic); Client v2.5,official-spec,15;16
+ONNX (quantization spec),standard,exchange,QDQ/QOperator quant representation,INT2;INT4;INT8;FP4;FP8,production-shipped,Cross-vendor quantized-model exchange,ONNX quant spec,sdk-docs,15;16
+OCP MX formats,standard,numeric,microscaling block-FP standard,MXFP4;MXFP8;MXINT8,production-shipped,Cross-vendor sub-8-bit format standard,OCP Microscaling spec v1.1.0 (Oct 2026),official-spec,04;15;16
 lm-evaluation-harness,benchmark,benchmark,LLM quality/accuracy evaluation,any,production-shipped,De-facto LLM accuracy eval,EleutherAI harness,sdk-docs,15;16
 AdaRound,method,ptq-tool,learned rounding PTQ,INT4;INT8,production-shipped,Optimize output error not weight error,AdaRound (Qualcomm),paper,02;03;16
 Data-Free Quantization (DFQ),method,ptq-tool,cross-layer equalization + bias correction,INT8,production-shipped,Calibration-free INT8,DFQ (Qualcomm),paper,02;03;16
@@ -76,18 +76,40 @@ Deep Compression,method,compression,prune+codebook quant+huffman,codebook,resear
 XNOR-Net,method,binary,binary weights+activations,binary,research-only,ImageNet-scale binary net,XNOR-Net,paper,02;16
 BinaryConnect,method,binary,binary weights + STE,binary,research-only,Introduced straight-through estimator,BinaryConnect,paper,02;16
 bitsandbytes,framework,inference-runtime,INT8/NF4 drop-in for transformers,INT8;NF4,production-shipped,Accessible LLM quantization library,bitsandbytes,sdk-docs,05;16
-llama.cpp,framework,inference-runtime,CPU/Metal GGUF inference,2-8 bit,production-shipped,Dominant local-LLM runtime,llama.cpp,sdk-docs,05;16
-vLLM,framework,inference-runtime,high-throughput quantized serving,W4;W8A8;FP8,production-shipped,GPTQ/AWQ/FP8 serving kernels,vLLM,sdk-docs,05;16
-ExecuTorch,framework,inference-runtime,PyTorch edge deployment,INT8;INT4,production-shipped,PyTorch-native edge quantization,ExecuTorch (Meta),sdk-docs,06;11;16
+llama.cpp,framework,inference-runtime,CPU/Metal GGUF inference,2-8 bit,production-shipped,Dominant local-LLM runtime,llama.cpp; team joined Hugging Face 2026,sdk-docs,05;16
+vLLM,framework,inference-runtime,high-throughput quantized serving,W4;W8A8;FP8;NVFP4;MXFP4,production-shipped,GPTQ/AWQ/FP8 serving kernels,vLLM,sdk-docs,05;16
+ExecuTorch,framework,inference-runtime,PyTorch edge deployment,INT8;INT4,production-shipped,PyTorch-native edge quantization,ExecuTorch 1.0 (Oct 2025) to 1.7,sdk-docs,06;11;16
 Apache TVM,framework,compiler,cross-vendor quant compiler,INT8;INT4,production-shipped,BYOC autotuned quantization,TVM,sdk-docs,06;16
 ONNX Runtime,framework,inference-runtime,portable quantized execution,INT8;INT4,production-shipped,Execution-provider quant deployment,ONNX Runtime,sdk-docs,06;16
 MLC-LLM,framework,inference-runtime,cross-platform LLM deployment,W4,production-shipped,TVM-based universal LLM deploy,MLC-LLM,sdk-docs,06;16
-Marlin,method,inference-runtime,fast 4-bit GPU kernels,W4A16,production-shipped,Near-optimal 4-bit matmul kernels,Marlin (IST Austria),sdk-docs,05;16
+Marlin,method,kernel,fast 4-bit GPU kernels,W4A16,production-shipped,Near-optimal 4-bit matmul kernels,Marlin (IST Austria),sdk-docs,05;16
 Mobileye,chipmaker,automotive,quantized automotive perception,INT8,production-shipped,Safety-critical quantized vision,EyeQ SoCs,inferred,11;16
 Together AI,startup,inference-runtime,cost-efficient LLM inference service,W4;FP8,production-shipped,Quantized inference-as-a-service,Together inference,press,13;16
 Fireworks AI,startup,inference-runtime,fast LLM inference service,W4;FP8,production-shipped,Quantized serving optimization,Fireworks,press,13;16
-Untether AI,startup,inference-chip,at-memory compute,low-bit,research-only,At-memory acceleration (to AMD),runAI,press,13;16
-Mythic,startup,inference-chip,analog compute-in-memory,low-bit analog,research-only,Analog CIM pioneer (struggled),M-series,press,13;16
+Untether AI,startup,inference-chip,at-memory compute,low-bit,research-only,Closed June 2025; team hired by AMD,runAI,press,13;16
+Mythic,startup,inference-chip,analog compute-in-memory,low-bit analog,research-only,Restarted with $125M in Dec 2025,M-series,press,13;16
 KAIST / SNU groups,research-lab,academic,LLM outlier + quantization,W4;low-bit,production-shipped,Korean LLM-quant research,outlier-handling papers,paper,12;16
-Tsinghua (KIVI et al.),research-lab,academic,KV-cache + efficient LLM quant,KV 2-bit,sdk-limited,KV-cache quantization,KIVI,paper,12;16
+Rice University (KIVI),research-lab,academic,KV-cache quantization,KV 2-bit,sdk-limited,Asymmetric 2-bit KV cache,"KIVI (Liu, Hu et al.)",paper,12;16
 Embedl,startup,compression-sw,embedded model optimization,INT8;INT4,production-shipped,Embedded/edge deployment optimization,Embedl SDK,press,13;16
+PrismML,startup,compression-sw,1-bit and ternary conversion of open LLMs,1-bit;1.58-bit,sdk-limited,Ternary 27B at 5.9 GB; self-reported 98.2% kept,Bonsai 8B/27B; Bonsai 2; Bonsai 2.5,press,13;16
+Modular (MAX / Mojo),framework,compiler,cross-vendor kernels and inference engine,W4;FP8,production-shipped,Acquired by Qualcomm July 2026,MAX; Mojo,press,09;13;16
+OctoAI (OctoML),startup,compression-sw,"TVM-based optimization, then hosted inference",INT8;W4,production-shipped,Acquired by NVIDIA 2024; service closed,OctoML platform,press,13;16
+Quadric,startup,edge-chip,programmable NPU IP,INT4;INT8,production-shipped,One core for control and matrix code; $72M raised,Chimera GPNPU,press,13;16
+Core AI,framework,ptq-tool,generative-model conversion and compression,INT4;INT8;FP4;FP8;palettized,sdk-limited,Beside Core ML from iOS 27; PTQ and QAT in one library,coreai-torch; coreai-opt,sdk-docs,08;16
+GPTQModel,framework,ptq-tool,GPTQ and AWQ quantization toolkit,W2-W8,production-shipped,Maintained successor to AutoGPTQ,GPTQModel 7.x,sdk-docs,02;05;16
+LLM Compressor,framework,ptq-tool,quantization for vLLM serving,W4;W8A8;FP8;NVFP4,production-shipped,"GPTQ, AWQ, SmoothQuant and KV recipes in one tool",llm-compressor 0.16,sdk-docs,02;05;16
+NVIDIA Model Optimizer,framework,ptq-tool,"NVFP4, FP8 and INT4 PTQ and QAT",INT4;INT8;FP8;NVFP4,production-shipped,Reference NVFP4 quantizer,Model Optimizer,sdk-docs,11;16
+TorchAO,framework,ptq-tool,PyTorch-native quantization and QAT,W1-W8;FP8,production-shipped,Feeds ExecuTorch,torchao,sdk-docs,06;16
+NVFP4,format,numeric,block FP4 with FP8 scale per 16 values,W4A4 float,production-shipped,Finer blocks than MXFP4; NVIDIA only; used for pre-training,Nemotron 3 Super / Ultra,paper,04;05;16
+HiF8,format,numeric,Huawei 8-bit float with tapered precision,8-bit float,sdk-limited,Alternative to FP8 on Ascend 950,Ascend 950PR,press,04;11;16
+TurboQuant,method,llm-quant,rotation + scalar quantization with distortion bound,KV ~3-4 bit,sdk-limited,Data-free; near-optimal distortion proof,TurboQuant (ICLR 2026),paper,05;12;16
+LLM-QAT,method,qat-tool,data-free QAT by self-distillation,W4A8;KV4,research-only,First QAT recipe for LLMs incl. KV cache,LLM-QAT (Meta),paper,05;12;16
+EfficientQAT,method,qat-tool,block-wise then end-to-end QAT,W2-W4,sdk-limited,Makes 2-bit QAT affordable,EfficientQAT,paper,05;16
+Gemma 4 QAT,model-system,on-device-llm,"mixed INT2/INT4 weights, INT8 static activations",W2;W4;A8;KV8,production-shipped,First 2-bit-class open checkpoints from a major lab,Gemma 4 E2B/E4B mobile format,paper;official-spec,05;11;15;16
+gpt-oss,model-system,open-llm,MXFP4 MoE weights from post-training,MXFP4,production-shipped,Distributed natively at 4 bits,gpt-oss-20b / 120b,official-spec,05;16
+Kimi K2 Thinking,model-system,open-llm,INT4 QAT on MoE weights,INT4,production-shipped,Native INT4 with 2x low-latency claim,Kimi K2 Thinking,official-spec,05;16
+DeepSeek-V4,model-system,open-llm,"FP4 experts, FP8 elsewhere",FP4;FP8,production-shipped,Mixed low-bit float release,DeepSeek-V4-Pro / Flash,official-spec,05;16
+Nemotron 3 Super / Ultra,model-system,open-llm,pre-training in NVFP4,NVFP4,production-shipped,25T / 20T tokens trained at 4 bits,arXiv 2604.12374; 2606.15007,paper,02;14;16
+Apple ML Research,research-lab,industry,2-bit QAT for on-device models,W2;ASTC 3.56-bit,production-shipped,Published the first mass-deployed 2-bit recipe,Apple foundation model reports 2024-26,paper,08;12;16
+NVIDIA Research,research-lab,industry,low-precision formats and training,FP8;NVFP4,production-shipped,NVFP4 pre-training at full scale,FP8; NVFP4; Nemotron 3,paper,11;12;16
+IEEE P3109,standard,numeric,8-bit and smaller ML float formats,<=8-bit float,research-only,Draft; not yet approved,P3109 interim reports,official-spec,15;16

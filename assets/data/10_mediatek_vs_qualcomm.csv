@@ -1,0 +1,9 @@
+format,mediatek_9500_9600pro,qualcomm_8elite_gen6
+FP16,2,2
+INT16,2,2
+INT8,2,2
+INT4,2,2
+FP8,2,2
+INT2,0,2
+BitNet 1.58-bit,2,0
+FP4,0,0

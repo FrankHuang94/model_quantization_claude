@@ -8,8 +8,15 @@ Import this at the top of every chart script:
 
 All charts use a consistent, print-legible, brand-neutral palette and are
 saved at 150 DPI PNG into assets/charts/.
+
+Set CHART_LANG=zh to write Simplified Chinese versions to zh-CN/assets/charts/.
+Labels are looked up in labels_zh.json; any English label without a translation
+is reported on stderr so that gaps are visible.
 """
+import json
 import os
+import re
+import sys
 import matplotlib
 matplotlib.use("Agg")  # headless
 import matplotlib.pyplot as plt
@@ -47,9 +54,43 @@ MATURITY_COLORS = {
     "research":   PALETTE["red"],
 }
 
-CHART_DIR = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "..", "charts")
-)
+HERE = os.path.dirname(os.path.abspath(__file__))
+LANG = os.environ.get("CHART_LANG", "en")
+if LANG == "zh":
+    CHART_DIR = os.path.abspath(os.path.join(HERE, "..", "..", "zh-CN", "assets", "charts"))
+    with open(os.path.join(HERE, "labels_zh.json"), encoding="utf-8") as _f:
+        LABELS = json.load(_f)
+else:
+    CHART_DIR = os.path.abspath(os.path.join(HERE, "..", "charts"))
+    LABELS = {}
+
+
+def tr(s):
+    """Translate one label. Numbers and strings already in Chinese pass through."""
+    key = s.strip()
+    if LANG != "zh" or not key or re.search(r"[\u4e00-\u9fff]", key):
+        return s
+    if key in LABELS:
+        return LABELS[key]
+    if re.search(r"[A-Za-z]{2}", key):
+        print("UNTRANSLATED\t" + json.dumps(key, ensure_ascii=False), file=sys.stderr)
+    return s
+
+
+def _localize(fig):
+    from matplotlib.text import Text
+    from matplotlib.ticker import FixedFormatter, FixedLocator
+    fig.canvas.draw()
+    for ax in fig.axes:
+        for axis in (ax.xaxis, ax.yaxis):
+            labels = [t.get_text() for t in axis.get_ticklabels()]
+            if any(re.search(r"[A-Za-z]{2}", s) for s in labels):
+                axis.set_major_locator(FixedLocator(axis.get_ticklocs()))
+                axis.set_major_formatter(FixedFormatter([tr(s) for s in labels]))
+    ticks = {id(t) for ax in fig.axes for a in (ax.xaxis, ax.yaxis) for t in a.get_ticklabels()}
+    for t in fig.findobj(Text):
+        if id(t) not in ticks:
+            t.set_text(tr(t.get_text()))
 
 
 def apply_style():
@@ -73,9 +114,10 @@ def apply_style():
         "ytick.labelsize": 9.5,
         "text.color": PALETTE["ink"],
         "font.size": 10.5,
-        "font.family": "DejaVu Sans",
+        "font.family": ["Noto Sans CJK SC", "DejaVu Sans"] if LANG == "zh" else "DejaVu Sans",
         "legend.frameon": False,
         "legend.fontsize": 9.5,
+        "text.parse_math": False,   # labels contain literal dollar signs
         "figure.dpi": 110,
         "savefig.dpi": 150,
         "savefig.bbox": "tight",
@@ -87,6 +129,8 @@ def apply_style():
 def save(fig, name):
     """Save a figure into assets/charts/ as <name>.png and return the path."""
     os.makedirs(CHART_DIR, exist_ok=True)
+    if LANG == "zh":
+        _localize(fig)
     path = os.path.join(CHART_DIR, name + ".png")
     fig.savefig(path, facecolor="white")
     plt.close(fig)

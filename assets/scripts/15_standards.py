@@ -1,33 +1,26 @@
-"""Section 15 charts: benchmark coverage matrix; representative results across chips."""
+"""Section 15 charts: benchmark coverage matrix; Gemma 4 E2B speed across devices."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
+import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap, BoundaryNorm
 from chartstyle import apply_style, PALETTE, save
+DATA = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
 apply_style()
 
 # ---------------------------------------------------------------------------
 # Chart 1: benchmark suite x coverage-dimension matrix
 # ---------------------------------------------------------------------------
-suites = ["MLPerf Inference\n(DC/Edge)", "MLPerf Mobile", "MLPerf Tiny", "MLPerf Client",
-          "AI-Benchmark\n(ETH)", "Geekbench AI", "Procyon AI", "lm-eval-harness\n(LLM)"]
-dims = ["Vision", "LLM/genAI", "Mobile NPU", "tinyML", "Quant-specific", "Public/comparable"]
-# 0 none, 1 partial, 2 strong
-M = np.array([
-    [2,1,1,0,1,2],  # MLPerf Inference
-    [2,1,2,0,1,2],  # MLPerf Mobile
-    [1,0,0,2,1,2],  # MLPerf Tiny
-    [2,2,1,0,1,2],  # MLPerf Client
-    [2,1,2,0,1,1],  # AI-Benchmark
-    [2,1,2,0,0,1],  # Geekbench AI
-    [2,1,1,0,0,1],  # Procyon AI
-    [0,2,0,0,2,2],  # lm-eval-harness
-])
+cov = pd.read_csv(os.path.join(DATA, "15_benchmark_coverage.csv"), index_col="suite")
+suites, dims, M = list(cov.index), list(cov.columns), cov.values
 cmap = ListedColormap([PALETTE["grid"], PALETTE["amber"], PALETTE["teal"]])
 norm = BoundaryNorm([-0.5,0.5,1.5,2.5], cmap.N)
 fig, ax = plt.subplots(figsize=(9.8, 6.2))
 ax.imshow(M, cmap=cmap, norm=norm, aspect="auto")
+ax.grid(False)
+ax.set_xticks(np.arange(M.shape[1]+1)-0.5, minor=True); ax.set_yticks(np.arange(M.shape[0]+1)-0.5, minor=True)
+ax.grid(which="minor", color="white", lw=2); ax.tick_params(which="minor", length=0)
 ax.set_xticks(range(len(dims))); ax.set_xticklabels(dims, fontsize=9)
 ax.set_yticks(range(len(suites))); ax.set_yticklabels(suites, fontsize=8.5)
 for i in range(M.shape[0]):
@@ -44,20 +37,21 @@ ax.legend(handles=[Patch(color=PALETTE["teal"],label="strong"),
 save(fig, "15_benchmark_coverage")
 
 # ---------------------------------------------------------------------------
-# Chart 2: representative relative on-device LLM throughput (illustrative)
+# Chart 2: Gemma 4 E2B on LiteRT-LM, published by Google (1024 prefill / 256 decode)
 # ---------------------------------------------------------------------------
-chips = ["Snapdragon\n8 Elite Gen5", "Dimensity\n9500", "Apple\nM5", "Intel\nCore Ultra 300", "AMD\nRyzen AI 300"]
-tok_s = [55, 50, 60, 45, 45]  # illustrative relative on-device 7B-4bit decode tok/s
-fig, ax = plt.subplots(figsize=(9.5, 5.2))
-bars = ax.bar(chips, tok_s, color=[PALETTE["blue"],PALETTE["teal"],PALETTE["slate"],
-                                   PALETTE["amber"],PALETTE["red"]], width=0.6)
-for b in bars:
-    ax.annotate(f"~{b.get_height():.0f}", (b.get_x()+b.get_width()/2, b.get_height()),
-                xytext=(0,3), textcoords="offset points", ha="center", fontsize=9)
-ax.set_ylabel("Illustrative 7B 4-bit decode throughput (tok/s)")
-ax.set_title("Representative on-device LLM decode throughput (ILLUSTRATIVE — not measured/comparable)")
-ax.set_ylim(0, 72)
-ax.text(0.5, -0.22, "Values are illustrative placeholders, NOT independent benchmark results — see Section 04 on TOPS/throughput caveats.",
-        transform=ax.transAxes, ha="center", fontsize=7.5, color=PALETTE["red"])
+d = pd.read_csv(os.path.join(DATA, "15_gemma4_e2b_litertlm.csv")).sort_values("decode_tok_s")
+be_c = {"CPU": PALETTE["blue"], "GPU": PALETTE["teal"], "NPU": PALETTE["amber"]}
+fig, axes = plt.subplots(1, 2, figsize=(13, 6.4), sharey=True)
+names = [f"{a} · {b}" + ("*" if isinstance(n, str) else "") for a, b, n in zip(d["device"], d["backend"], d["note"])]
+for ax, col, title in [(axes[0], "decode_tok_s", "Decode (tokens/s)"), (axes[1], "prefill_tok_s", "Prefill (tokens/s)")]:
+    ax.barh(range(len(d)), d[col], height=0.62, color=[be_c[b] for b in d["backend"]])
+    for i, v in enumerate(d[col]):
+        ax.annotate(f"{v:,g}", (v, i), xytext=(4, 0), textcoords="offset points", va="center", fontsize=8.5)
+    ax.set_title(title, fontsize=11.5); ax.set_xlim(0, d[col].max()*1.14); ax.grid(axis="y", visible=False)
+axes[0].set_yticks(range(len(d))); axes[0].set_yticklabels(names, fontsize=9)
+axes[1].legend(handles=[Patch(color=be_c[k], label=k if k != "NPU" else "NPU / Neural Engine") for k in be_c], loc="lower right")
+fig.suptitle("Gemma 4 E2B (2/4/8-bit weights) in LiteRT-LM: speeds published by Google", fontsize=13, fontweight="bold")
+fig.text(0.5, 0.005, "* 4,096-token context; other rows 1,024 prompt + 256 generated tokens", ha="center", fontsize=8.5, color=PALETTE["muted"])
+fig.tight_layout(rect=(0, 0.03, 1, 1))
 save(fig, "15_representative_results")
 print("done")

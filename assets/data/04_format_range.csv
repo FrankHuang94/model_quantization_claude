@@ -1,0 +1,11 @@
+format,max_value,min_positive,precision_bits,total_bits,family
+INT2,2,1,2,2,int
+INT4,7,1,4,4,int
+INT8,127,1,8,8,int
+NF4,1.0,0.0796,4,4,nonuniform
+FP4 (E2M1),6,0.5,1,4,float
+FP6 (E3M2),28,0.0625,2,6,float
+FP8 E4M3,448,0.001953125,3,8,float
+FP8 E5M2,57344,1.52587890625e-05,2,8,float
+FP16,65504,5.960464477539063e-08,10,16,float
+BF16,3.3895e+38,9.183549615799121e-41,7,16,float
