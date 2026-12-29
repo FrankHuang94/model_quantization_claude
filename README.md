@@ -7,7 +7,10 @@ ecosystem, standards/benchmarks, and a consolidated competitive database.
 
 > **First generated:** 2026-07-23 · **Last updated:** 2026-12-29 · **Scope:** quantization techniques, edge/mobile
 > NPU silicon, compiler toolchains, LLM compression, and the research + startup
-> ecosystem around them. · **Length:** about 112,000 words.
+> ecosystem around them. · **Length:** about 115,000 words.
+>
+> **简体中文版（仅供参考）:** [zh-CN/](./zh-CN/README.md) ·
+> [可打印 PDF（A4）](./zh-CN/edge-ai-quantization-reference-zh-CN.pdf)
 
 ## What changed in the December 2026 update
 
@@ -85,6 +88,7 @@ vendor and flagged where no independent third-party benchmark corroborates them.
 .
 ├── README.md
 ├── CHANGELOG.md
+├── zh-CN/          # Simplified Chinese translation and print PDF (reference only)
 ├── sections/
 │   ├── 01-exec-summary.md
 │   ├── 02-history.md
@@ -108,6 +112,7 @@ CHART_LANG=zh python 01_exec_summary.py   # Chinese labels, written to zh-CN/ass
 
 All scripts import `chartstyle.py` for a consistent palette and write into
 `../charts/`. The Chinese charts need the Noto Sans CJK SC font.
+The Chinese PDF is built by `assets/scripts/pdf/build_zh_pdf.mjs`; its header lists what it needs.
 
 ---
 
