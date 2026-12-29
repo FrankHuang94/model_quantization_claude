@@ -30,8 +30,7 @@ The methods cluster into families. **Weight-only** methods (GPTQ, AWQ, HQQ, NF4)
 quantize weights to 4 bits (or fewer) and keep activations in FP16, targeting the
 memory constraint — these are the on-device workhorses. **Weight-and-activation**
 methods (SmoothQuant, LLM.int8()) quantize activations too, for compute speedups in
-server serving, and must confront outliers directly. **Sub-4-bit** methods (SpQR,
-QuIP#, AQLM, QuaRot) push below 4 bits with codebooks and rotations. **Formats and
+server serving, and must confront outliers directly. **Sub-4-bit** methods (SpQR, QuIP#, AQLM) push below 4 bits with sparse outliers and codebooks, and the **rotation** methods (QuaRot, SpinQuant) bring activations down to 4 bits. **Formats and
 runtimes** (GGUF, the optimized kernels) turn methods into deployable artifacts. And
 **KV-cache** methods address the memory of long context. We take them in that order.
 
@@ -113,13 +112,13 @@ GPTQModel to produce new AWQ checkpoints.
 
 ### HQQ — fast, calibration-free quantization
 
-**HQQ** (Half-Quadratic Quantization, 2024) optimizes for a different objective: the
+**HQQ** (Half-Quadratic Quantization, late 2023) optimizes for a different objective: the
 *speed and simplicity of the quantization process itself*. It formulates quantization
 as a robust (sparsity-promoting, outlier-tolerant) optimization over the quantization
 parameters and solves it with a half-quadratic splitting method that has a closed-form
 per-step update — no calibration data and no backpropagation, just a fast iterative
 solve on the weights alone. HQQ can quantize a large model to 4-bit or lower in
-minutes. Its accuracy is slightly below GPTQ/AWQ at 4 bits but its zero-calibration,
+minutes. Its authors report accuracy on a par with GPTQ and AWQ at 4 bits, and its zero-calibration,
 zero-data property is valuable when calibration data is unavailable or when quantizing
 many models quickly, and it is popular in the Hugging Face ecosystem for exactly that
 reason.
@@ -611,7 +610,7 @@ Concrete deployment paths illustrate how these methods combine in practice.
 
 **A 7–8B chat model on a flagship phone.** The typical path: start from the FP16 model,
 quantize weights to 4-bit with AWQ or GPTQ (g=128, embedding/LM-head kept at 8-bit),
-convert to the target runtime's format (GGUF for llama.cpp/MLX-based apps, or the vendor
+convert to the target runtime's format (GGUF for llama.cpp-based apps, MLX weights for MLX, or the vendor
 NPU format via QNN/Core ML/LiteRT), and enable INT8 or INT4 KV-cache quantization for
 context. The result fits in ~4–5 GB and decodes at interactive speed on the NPU or GPU.
 This is the standard on-device-assistant recipe in 2026.
@@ -629,8 +628,7 @@ goal is throughput-per-dollar; the choice between weight-only 4-bit and FP8 W8A8
 on whether the workload (batch size, sequence length) is memory- or compute-bound.
 
 **Fitting a very large model in fixed memory.** The path: when a 70B+ model must fit in
-limited VRAM, drop to 3-bit (GPTQ/AWQ with g=64) or 2-bit (QuIP#/AQLM), accepting the
-accuracy hit and slower codebook kernels, because the alternative is not running the
+limited VRAM, drop to 3-bit or 2-bit with a method built for it (QuIP#, AQLM), accepting the accuracy hit, because the alternative is not running the
 model at all. This is the memory-forced frontier.
 
 These cases share a structure: pick the bit-width from the memory budget, pick the method
@@ -794,7 +792,7 @@ rather than bare weights.
 
 It helps to see the methods not as a flat list but as a rapid progression, each solving a
 limitation of its predecessors. The sequence, compressed into roughly three years, was:
-**LLM.int8()** (late 2022) proved large models could be quantized losslessly to INT8 and
+**LLM.int8()** (August 2022) proved large models could be quantized losslessly to INT8 and
 *named* the outlier problem, but INT8 only halves memory. **GPTQ** (late 2022) broke the
 4-bit barrier for weights with accurate error compensation, cutting memory 4×, but needed
 careful calibration and reordering. **SmoothQuant** (late 2022) solved activation
@@ -805,8 +803,7 @@ quantization for W8A8 compute speedups by migrating outliers, but only reached 8
 becoming the co-standard. **SpQR** (2023) pushed toward near-lossless sub-4-bit via
 outlier isolation. Then the sub-4-bit wave: **QuIP/QuIP#** and **AQLM** (2023–2024) made
 2-bit genuinely usable with rotations and codebooks; **QuaRot/SpinQuant** (2024) extended
-rotations to W4A4 for combined memory-and-compute savings; **HQQ** (2024) made
-quantization fast and data-free; and **KIVI/KVQuant** (2024) tackled the KV cache for long
+rotations to W4A4 for combined memory-and-compute savings; **HQQ** (late 2023) made quantization fast and data-free; and **KIVI/KVQuant** (2024) tackled the KV cache for long
 context. Most recently (2025–2026), the frontier has been **first-party QAT at 2 to 4 bits**, **FP8/FP4 hardware-aligned quantization**, and
 **quantization-native training** (BitNet lineage) challenging the post-training paradigm
 altogether.
@@ -848,8 +845,7 @@ and treat anything more aggressive as something to validate on the actual task.
 The LLM-quantization method zoo, for all its acronyms, reduces to a few recurring
 principles applied at scale: **error compensation** (GPTQ), **salience/importance
 weighting** (AWQ, imatrix), **outlier migration** (SmoothQuant), **outlier isolation**
-(LLM.int8(), SpQR), **rotation/incoherence** (QuIP#, QuaRot, SpinQuant), **learned
-codebooks** (AQLM, QuIP#), and **non-uniform formats** (NF4). Each named method is a
+(LLM.int8(), SpQR), **rotation/incoherence** (QuIP#, QuaRot, SpinQuant), **codebooks** (learned in AQLM, a fixed lattice in QuIP#), and **non-uniform formats** (NF4). Each named method is a
 particular combination of these primitives tuned for a particular bit-width and
 constraint, wrapped in tooling and kernels that determine whether it is actually
 deployable. The production reality in 2026 is stable: 4-bit weight-only (GPTQ/AWQ/GGUF)

@@ -52,7 +52,7 @@ architecture, which is why quantization is a first-line optimization.
 
 Because data movement dominates energy (Section 06), and quantization reduces bytes moved
 proportionally, energy per inference falls substantially with bit-width — the ~45–80%
-reductions in the chart. On battery-and-thermally-constrained edge devices this is often
+reductions shown in the chart for INT8 to INT2. On battery-and-thermally-constrained edge devices this is often
 the *primary* motivation: quantization extends battery life, reduces heat, and lets a
 device sustain inference longer before throttling. For always-on workloads (wake-word,
 ambient sensing), the energy win determines whether continuous inference is feasible at
@@ -209,7 +209,7 @@ The memory win is worth making concrete because its consequences are often binar
 than marginal. Weight memory is `parameters × bits / 8` bytes. A 7B-parameter model needs
 ~14 GB at FP16, ~7 GB at INT8, ~3.5 GB at INT4, and ~1.75 GB at INT2 (before scale
 overhead). Against the RAM budgets of Section 06 — 6–8 GB on a mid-range phone, 12–16 GB on
-a flagship — the FP16 model simply does not load, the INT8 model is tight, and the INT4
+a flagship — the FP16 model does not fit once the operating system and other apps are counted, the INT8 model is tight, and the INT4
 model fits comfortably with room for activations, the KV cache, and the rest of the system.
 Scale this to a 70B model (140 GB FP16, 35 GB INT4) and the same logic explains why 4-bit is
 what lets a large model run on a single high-end GPU or workstation rather than a multi-GPU
@@ -217,8 +217,7 @@ server. The KV cache adds to this: at long context it can consume gigabytes, so 
 it (INT8/INT4) is what keeps long-context inference within the memory budget. The practical
 framing is a fitting problem: compute the total memory (quantized weights + KV cache +
 activations + runtime overhead) at each candidate bit-width, compare to the device budget,
-and the lowest bit-width that fits with margin — subject to passing accuracy validation — is
-the answer. Because the win is linear in bit-width, halving the bits halves the dominant
+and the highest bit-width that fits with margin — subject to passing accuracy validation — is the answer. Because the win is linear in bit-width, halving the bits halves the dominant
 memory term, and this predictability is what makes the memory tradeoff easy to plan even
 though the accuracy tradeoff is not.
 
@@ -418,9 +417,7 @@ quantization as a controlled engineering tradeoff rather than a race to the lowe
 Quantization is not the only way to hit a resource budget, and a complete tradeoff analysis
 considers the alternatives and their combination. **A smaller or distilled model** achieves
 the resource win by reducing parameters rather than bits, often with *less* risk than
-quantizing a larger model to the same footprint — a distilled 3B model may beat a 7B model that was squeezed to 2 bits *after* training at the
-same memory, because post-training 2-bit quantization is fragile while distillation preserves a
-clean float model. Apple does both at once: its on-device model is small *and* trained at 2
+quantizing a larger model to the same footprint — a distilled 3B model at 4 bits (about 1.5 GB) may beat a 7B model squeezed to 2 bits *after* training (about 1.75 GB), because post-training 2-bit quantization is fragile while 4 bits costs the smaller model little. Apple does both at once: its on-device model is small *and* trained at 2
 bits. **Pruning/sparsity** (Section 06) reduces parameter count and
 composes with quantization but is less universally hardware-accelerated. **Architectural
 efficiency** (efficient attention, MoE, smaller hidden dimensions) reduces cost structurally.

@@ -79,7 +79,7 @@ a real differentiator.
 
 The heatmap records what each vendor discloses for its newest silicon as of December 2026:
 listed as supported (●), partial, weights-only or inferred from tooling (◐), and not disclosed
-(—). Reading it: **INT8 and FP16 are universal** apart from Arm's integer-only microNPUs.
+(—). Reading it: **INT8** is universal. **FP16** (in the chart, not repeated in the table) is nearly so: Arm's microNPUs are integer-only and Google's support is partial.
 **INT4** is broadly supported. **FP8** spread quickly in 2025–26: Qualcomm, MediaTek, Apple,
 Intel and NVIDIA all list it. **Below 4 bits**, Qualcomm lists INT2, MediaTek lists BitNet
 ternary processing, and Apple ships a 2-bit model without saying how its hardware decodes it.
@@ -343,7 +343,7 @@ distinguishes:
   as in Eyeriss, optimizing overall data movement.
 
 Why this matters for quantization: the *dominant cost is data movement, not arithmetic*
-(the next subsection quantifies this), so a dataflow that maximizes reuse of the quantized
+(quantified below, under the energy comparison), so a dataflow that maximizes reuse of the quantized
 operands minimizes the number of expensive DRAM accesses. When a workload is memory-bound
 (LLM decode), the weights cannot be reused much (batch size ~1), so no dataflow saves the
 day — only reducing the *bytes per weight* (quantization) helps, which is why weight-only
@@ -388,8 +388,7 @@ computation it feeds**. Moving data from on-chip SRAM is cheaper than DRAM but s
 far more than the MAC. This asymmetry means that for the energy budget of an edge device,
 *the bytes you move dominate the joules you spend*, and quantization — which reduces bytes
 moved proportionally to the bit-width reduction — is first and foremost an *energy*
-optimization. A 4-bit weight moves a quarter the bytes of a 16-bit weight, saving roughly
-a quarter the (dominant) data-movement energy, which is why quantization extends battery
+optimization. A 4-bit weight moves a quarter the bytes of a 16-bit weight, saving roughly three quarters of the (dominant) data-movement energy, which is why quantization extends battery
 life and reduces thermal throttling as much as it speeds inference. This is also why
 in-memory computing (below) is pursued: it attacks the data-movement energy directly by
 computing where the data lives. Section 07 quantifies the energy-efficiency gains of
@@ -563,7 +562,7 @@ sections:
 | TensorRT / TensorRT-LLM / TensorRT Edge-LLM | NVIDIA | NVIDIA only | INT8/INT4/FP8/NVFP4, strong | NVIDIA GPU/Jetson, max performance |
 | Core AI (+ coreai-opt) | Apple | Apple only | INT4/INT8/FP4/FP8 weights, palettization, PTQ and QAT | Generative models on iOS/macOS 27+ |
 | Core ML (+ Core ML Tools) | Apple | Apple only | INT8/INT4 palettization, per-block | Classic on-device models |
-| QNN / AI Engine Direct (+AIMET) | Qualcomm | Qualcomm only | INT4/INT8/INT16/FP8 | Snapdragon NPU, max performance |
+| QNN / AI Engine Direct (+AIMET) | Qualcomm | Qualcomm only | INT2/INT4/INT8/INT16/FP8/FP16 | Snapdragon NPU, max performance |
 | LiteRT / LiteRT-LM | Google | Cross-vendor (delegates) | INT8, INT4, mixed 2/4/8-bit (Gemma 4) | Mobile, broad reach |
 | OpenVINO (+ NNCF) | Intel | Intel-centric, some cross | INT8/INT4/FP8 | Intel CPU/GPU/NPU |
 | ONNX Runtime | Microsoft/community | Cross-vendor (EPs) | QDQ/QOperator INT8/INT4 | Portable exchange + serving |
@@ -673,7 +672,7 @@ numeric formats have evolved (microscaling/MX) specifically to close the gap bet
 algorithms want and what silicon executes, and the compiler ecosystem is slowly
 converging (MLIR) to reduce fragmentation. The through-line is that a quantization
 decision is never purely a software decision: it is a negotiation with the silicon and the
-compiler, and the next four sections' vendor roadmaps (08–11) are, in effect, detailed
+compiler, and the vendor roadmaps in Sections 08–11 are, in effect, detailed
 maps of what each vendor's side of that negotiation offers.
 
 For the practitioner, this section reduces to a short discipline that complements Section

@@ -6,10 +6,10 @@ LLM.int8(),method,llm-quant,mixed-precision outlier decomposition,W8A8,productio
 NF4/QLoRA,method,llm-quant,non-uniform 4-bit + adapter finetune,W4,production-shipped,NormalFloat4 + single-GPU finetuning,QLoRA paper + bitsandbytes,paper,05;16
 GGUF k-quants,framework,llm-quant,hierarchical mixed-bit block quant,2-8 bit,production-shipped,Dominant local-LLM distribution format,llama.cpp,sdk-docs,05;16
 HQQ,method,llm-quant,fast calibration-free quant,W4;W3;W2,sdk-limited,Minutes-scale data-free quantization,HQQ release,sdk-docs,05;16
-SpQR,method,llm-quant,sparse outlier isolation,~3.5-bit,research-only,Near-lossless sub-4-bit via sparse outliers,SpQR paper,paper,05;16
+SpQR,method,llm-quant,sparse outlier isolation,~3.5-bit,sdk-limited,Near-lossless sub-4-bit via sparse outliers,SpQR paper,paper,05;16
 QuIP#,method,llm-quant,rotation + E8 lattice codebook,W2;W3,sdk-limited,Strongest fast 2-bit post-training method,QuIP# paper,paper,05;16
 AQLM,method,llm-quant,additive multi-codebook VQ,W2;W3,sdk-limited,Additive codebook 2-bit,AQLM paper,paper,05;16
-QuaRot/SpinQuant,method,llm-quant,rotation-enabled W4A4,W4A4,research-only,Rotations enable integer 4-bit activations,QuaRot/SpinQuant papers,paper,05;16
+QuaRot/SpinQuant,method,llm-quant,rotation-enabled W4A4,W4A4,sdk-limited,Rotations enable integer 4-bit activations,QuaRot/SpinQuant papers,paper,05;16
 KIVI/KVQuant,method,llm-quant,KV-cache quantization,KV 2-4 bit,sdk-limited,"Per-channel keys, per-token values at 2-4 bits",KIVI/KVQuant papers,paper,05;16
 OmniQuant,method,llm-quant,learned equivalent transforms,W4A4;W4,sdk-limited,Learned scaling/clipping,OmniQuant paper,paper,05;16
 BitNet b1.58,method,llm-quant,quantization-native ternary training,1.58-bit,sdk-limited,Ternary from scratch; runs on MediaTek NPU 990,BitNet b1.58 2B4T (2.4B parameters),paper,04;05;10;16

@@ -27,14 +27,12 @@ formats (FP8, FP4, microscaling) move the frontier in a parallel direction.
 ![Descending bit-width: production floor vs. research frontier over time](../assets/charts/02_bitwidth_over_time.png)
 
 The second chart captures the single most important dynamic: the *gap* between
-what research demonstrates and what production actually ships. Binary weights were
-demonstrated in 2016 but never became a general production floor; INT8 became the vision floor around 2018 and has stayed there. For LLMs the chart
+what research demonstrates and what production actually ships. Binary weights were demonstrated in 2015 but never became a general production floor; INT8 became the vision floor around 2018 and has stayed there. For LLMs the chart
 separates two lines that used to be one: the precision at which people routinely
 quantize *other people's* models (4 bits since 2023), and the lowest weight precision a
 model owner has shipped in its own product (an average of
 [3.7 bits](https://machinelearning.apple.com/research/introducing-apple-foundation-models)
-in Apple's 2024 on-device model, then 2 bits in 2025). Binary weights were demonstrated in
-2015, so that last step took a decade.
+in Apple's 2024 on-device model, then 2 bits in 2025). It took a decade from the first binary networks for any weight format below 4 bits to reach a mass-market product.
 
 ## Prehistory: fixed-point DSP and the pre-2015 baseline
 
@@ -126,9 +124,7 @@ Networks for Efficient Integer-Arithmetic-Only Inference"** (arXiv late 2017,
 CVPR 2018), from Google. It specified a complete, hardware-friendly scheme:
 affine (asymmetric) 8-bit integer quantization with a per-tensor scale and
 zero-point, arranged so that inference — including the requantization between
-layers — could run entirely in integer arithmetic, with the only floating-point
-operation being a fixed-point multiplication approximated by an integer multiply
-and bit-shift. This mattered because it matched what cheap mobile hardware could
+layers — could run entirely in integer arithmetic. The one real-valued factor, the rescaling multiplier between layers, is implemented as an integer multiply and a bit-shift. This mattered because it matched what cheap mobile hardware could
 actually execute. The companion release in **TensorFlow Lite** made INT8 PTQ and
 QAT available to ordinary developers, and the scheme became the template that ARM,
 Qualcomm, and others built silicon and compilers around. Raghuraman
@@ -348,9 +344,9 @@ Together with QuIP#, AQLM demonstrated that the Deep-Compression-era codebook id
 scaled up with modern optimization, is the path to the 2-bit regime — at the cost
 of more complex (and often slower) decoding kernels.
 
-### HQQ and the fast-quantization trend (2024)
+### HQQ and the fast-quantization trend (late 2023)
 
-**HQQ** (Half-Quadratic Quantization, 2024) prioritized *speed of quantization*:
+**HQQ** (Half-Quadratic Quantization, late 2023) prioritized *speed of quantization*:
 it quantizes large models to 4-bit or lower in minutes, without any calibration
 data, by formulating quantization as a robust optimization over the quantization
 parameters solved with a half-quadratic splitting method. HQQ reflects a practical
@@ -482,7 +478,7 @@ taxonomy. "Adoption" here means production reality, not citation count.
 | 2018 | TFLite INT8 PTQ/QAT | INT8 for mass mobile developers | 🟢 production baseline for mobile |
 | 2019 | Data-Free Quantization | Calibration-free INT8 via equalization | 🟡 used; idea → SmoothQuant |
 | 2020 | AdaRound | Learned rounding to minimize output error | 🟡 in PTQ toolkits; idea → GPTQ |
-| 2020 | LSQ | Learnable quantization step size | 🟢 standard in low-bit QAT |
+| 2019–20 | LSQ | Learnable quantization step size | 🟢 standard in low-bit QAT |
 | 2020 | HAWQ | Hessian-based mixed precision | 🟡 mixed-precision search tooling |
 | 2021 | BRECQ | Block reconstruction for INT4 PTQ | 🟡 research/tooling |
 | 2021 | I-BERT | Integer-only transformer inference | 🟡 research; surfaced outlier problem |
@@ -495,12 +491,12 @@ taxonomy. "Adoption" here means production reality, not citation count.
 | 2023 | GGUF / llama.cpp k-quants | CPU-friendly mixed-bit block quant + format | 🟢 dominant local-LLM format |
 | 2023 | SpQR | Sparse outlier + aggressive base quant | 🟡 research/tooling |
 | 2023 | OCP FP8 (E4M3/E5M2) | Standard 8-bit float formats | 🟢 production (data center), 🟡 edge |
-| 2024 | BitNet b1.58 | Ternary quantization-native training | 🔴 research; most-watched direction |
+| 2024 | BitNet b1.58 | Ternary quantization-native training | 🟡 small open models; supported by one phone NPU (2025) |
 | 2024 | QuIP# | Rotation + E8 lattice codebook, 2-bit | 🟡 SOTA 2-bit, tooling |
 | 2024 | QuaRot / SpinQuant | Rotation-enabled W4A4 | 🟡 research/tooling |
 | 2024 | AQLM | Additive multi-codebook 2-bit | 🟡 tooling; slow kernels |
-| 2024 | HQQ | Fast calibration-free quantization | 🟡 popular in HF ecosystem |
-| 2024 | KIVI / KVQuant | 2–4-bit KV-cache quantization | 🟢 moving to production default |
+| 2023 | HQQ | Fast calibration-free quantization | 🟡 popular in HF ecosystem |
+| 2024 | KIVI / KVQuant | 2–4-bit KV-cache quantization | 🟡 production systems mostly use 8-bit caches |
 | 2024 | MXFP microscaling | Block FP formats (FP8/6/4) as HW numerics | 🟡→🟢 hardware arriving |
 | 2025 | FP4 tensor cores (Blackwell) | Native FP4/NVFP4 compute | 🟢 data center and Jetson Thor |
 | 2025 | Apple 2-bit QAT on-device model | 2-bpw weights, 4-bit embeddings, 8-bit KV cache | 🟢 shipped in Apple Intelligence |

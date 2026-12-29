@@ -12,7 +12,7 @@
 
 ## Two families: integer and floating point
 
-Every numeric format used in quantization belongs to one of two families, and the
+Every numeric format used in quantization builds on one of two families, and the
 distinction between them is the organizing idea of this section.
 
 **Integer (fixed-point) formats** represent values as evenly-spaced points. An
@@ -81,7 +81,7 @@ The format map plots each format's dynamic range (how many orders of magnitude o
 value it can represent, horizontal) against its precision (effective mantissa bits,
 vertical), with bubble size proportional to total bit width. The structure is
 revealing. The **integer formats** (blue) sit at low dynamic range but high
-uniform-precision-for-their-bits — INT8 gives a full 8 bits of uniform resolution but only ~2.1 orders of magnitude between its smallest and largest step. The **floating-point
+uniform-precision-for-their-bits — INT8 gives a full 8 bits of uniform resolution but only ~2.1 orders of magnitude between its smallest and largest non-zero value. The **floating-point
 formats** (red) trade precision for range: FP8-E5M2 reaches ~9.6 orders of magnitude but with only 2 mantissa bits, while FP8-E4M3 keeps 3 mantissa bits at ~5.4 orders. **BF16** is the extreme range choice (8 exponent bits, the same as FP32, span about 78 orders of magnitude from its smallest subnormal to its maximum) at the cost of only 7 mantissa bits — which is exactly why it won for
 training, where gradient dynamic range matters more than mantissa precision. **NF4**
 (green) sits apart: a non-uniform 4-bit format that gets better *effective* precision
@@ -327,7 +327,7 @@ kernel-limited.
 
 The chart shows how quality degrades as bit-width falls when quantization is applied *after* training, for three model classes (illustrative values, not measurements; the LLM curve is weight-only per-group,
 which is why 4-bit is strong, while the CNN curve is weight+activation). Three
-observations. First, **all classes are near-lossless at 8 and 6 bits** — the green
+observations. First, **all classes are close to lossless at 8 and 6 bits**, diffusion least so — the green
 safe zone. Second, **at 4 bits the classes diverge**: weight-only LLM quantization
 holds up well (~97% retention), CNN weight+activation quantization degrades more
 (~96% but with more variance), and diffusion models — which compound error over dozens
@@ -497,8 +497,7 @@ sub-blocks of 32, each sub-block has its own 6-bit scale and 6-bit minimum (for
 asymmetric quantization), and those per-sub-block scales are themselves quantized
 against a super-block-level FP16 scale. The weights are 4-bit. This hierarchical
 scaling is exactly the "quantize the scales" idea (double quantization) that keeps the
-per-group overhead affordable: instead of an FP16 scale per 32 weights (0.5 bits/
-weight of overhead), the 6-bit sub-scale plus shared super-scale costs far less.
+per-group overhead affordable: instead of one FP16 scale per 32 weights (0.5 bits per weight) plus another for the minimum (1.0 in total), the 6-bit pair and the shared FP16 values cost about 0.5 bits per weight.
 
 The k-quant family then spans a spectrum — Q2_K, Q3_K, Q4_K, Q5_K, Q6_K, and the
 `_S`/`_M`/`_L` (small/medium/large) variants — that mix bit-widths *within a model*:

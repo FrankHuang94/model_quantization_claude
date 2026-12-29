@@ -311,7 +311,7 @@ weights, and because weights interact through the matmul, a coordinated choice o
 rounding directions (some up, some down) can cancel errors and preserve the output
 far better than independent nearest-rounding. This "learned rounding" insight is the
 theoretical seed of GPTQ, which scales the idea to billions of parameters by
-processing weights in a Hessian-informed order and compensating each quantization
+processing the columns of a layer one after another and compensating each quantization
 step's error in the yet-to-be-quantized weights. The takeaway for this section:
 **rounding is a degree of freedom, not a fixed rule**, and exploiting it is a large
 part of what separates advanced PTQ from naive PTQ.
@@ -376,8 +376,7 @@ using the maturity taxonomy.
 ## Choosing granularity, symmetry, and calibration together
 
 A final integrative point: these choices are not independent, and the interactions
-matter. Symmetric per-channel weights with per-group scales and MSE-calibrated
-per-token dynamic activations is a coherent, strong configuration for 4-bit LLMs;
+matter. Symmetric per-group weights, with clipping thresholds chosen by MSE, combined with activations left in FP16 or quantized dynamically per token, is a coherent, strong configuration for 4-bit LLMs;
 mixing incompatible choices (e.g. per-tensor symmetric activations with min-max
 calibration on outlier-heavy transformer activations) is a recipe for failure. The
 compiler and target hardware constrain the feasible combinations — an NPU that only
@@ -392,7 +391,7 @@ Concreteness helps. Suppose a weight vector `w = [-0.62, 0.13, 0.47, -0.05, 0.98
 The absolute maximum is `0.98`, so the scale is `s = 0.98 / 7 ≈ 0.140`. Quantizing
 each value as `round(w/s)` gives integer codes `[-4, 1, 3, 0, 7, -2]`, and
 dequantizing (`s · q`) reconstructs `[-0.560, 0.140, 0.420, 0.000, 0.980, -0.280]`.
-The per-element errors are `[0.060, -0.010, 0.050, -0.050, 0.000, -0.030]` — bounded
+The per-element errors are `[-0.060, -0.010, 0.050, -0.050, 0.000, -0.030]` — bounded
 by `s/2 ≈ 0.070`, exactly as theory predicts. Note two things. First, the single
 large value `0.98` set the scale and thereby the resolution for *all* the others;
 had there been an outlier at `4.0`, the scale would have ballooned to `0.571` and the
@@ -441,7 +440,7 @@ send no gradient through. The **straight-through estimator (STE)** resolves this
 defining the backward pass of the rounding operation to be the identity (gradient
 passes through unchanged) within the representable range, and zero outside it (where
 the value is clipped, so it genuinely cannot influence the output). Formally,
-`∂x_hat/∂x ≈ 1` for `q_min ≤ x/s ≤ q_max` and `≈ 0` otherwise.
+`∂x_hat/∂x ≈ 1` for `q_min ≤ x/s + z ≤ q_max` and `≈ 0` otherwise.
 
 STE is a biased gradient estimator — it ignores the true (zero/undefined) local
 derivative of rounding — but it works remarkably well in practice, and every QAT
@@ -630,9 +629,9 @@ scale overhead is a real fraction of the budget — a point often glossed over. 
 a weight matrix quantized to a nominal 4 bits with 16-bit (FP16) scales:
 
 - **Per-channel**: one scale per output channel. For a `4096 × 4096` matrix that is
-  4096 scales over 16.7M weights — `16 · 4096 / 16.7M ≈ 0.004` bits/weight. Negligible.
+  4096 scales over 16.8M weights — `16 · 4096 / 16.8M ≈ 0.004` bits/weight. Negligible.
 - **Per-group, g=128**: one scale per 128 input elements per channel. That is
-  `4096 · (4096/128) = 131,072` scales — `16 · 131072 / 16.7M ≈ 0.125` bits/weight,
+  `4096 · (4096/128) = 131,072` scales — `16 · 131072 / 16.8M ≈ 0.125` bits/weight,
   raising the *effective* bit-width from 4.0 to ~4.13.
 - **Per-group, g=32**: four times as many scales — ~0.5 bits/weight, an effective
   ~4.5 bits.

@@ -45,7 +45,7 @@ The roadmap tracks the key transitions: the **Dimensity 9000 (2021, APU 590)** e
 the flagship APU with INT8/FP16; the **Dimensity 9200 (2022, APU 690)** improved throughput;
 the **Dimensity 9300 (2023, APU 790)** was the generative-AI inflection, adding **INT4**
 support, a hardware **transformer accelerator**, and mixed-precision execution aimed at
-on-device LLMs; the **Dimensity 9400 (2024, APU 890)** deepened on-device-LLM support
+on-device LLMs; the **Dimensity 9400 (2024, NPU 890)** deepened on-device-LLM support
 and its mid-cycle refresh, the [Dimensity 9400+](https://www.mediatek.com/press-room/mediatek-enhances-flagship-ai-performance-with-dimensity-9400-mobile-platform) (April 2025), was the first to list
 **FP8** inferencing, together with speculative decoding ("SpD+") and support for
 mixture-of-experts models; the **Dimensity 9500 (2025, NPU 990)** added
@@ -154,7 +154,7 @@ practical.
 
 The direct comparison with Qualcomm (Section 09) frames MediaTek's position.
 
-![Formats listed by MediaTek and Qualcomm for their 2025–26 flagship NPUs](../assets/charts/10_mediatek_vs_qualcomm.png)
+![Formats listed for the MediaTek Dimensity 9500 and the Qualcomm 8 Elite Gen 6 family](../assets/charts/10_mediatek_vs_qualcomm.png)
 
 On disclosed precision support, MediaTek's flagships match Qualcomm on INT4/INT8/INT16/
 FP16 and FP8. Below 4 bits the two made different bets: Qualcomm lists general **INT2**, which
@@ -532,8 +532,7 @@ master table) — see Section 16.
 
 The MediaTek entry in the master database is tagged production-shipped with official-spec
 confidence for the core INT4/INT8 support (well-documented in platform materials and validated by
-the numerous on-device-LLM demonstrations), and with lower confidence for the newest FP8 support
-and the vendor/partner-reported throughput figures, which await independent verification. This
+the numerous on-device-LLM demonstrations), and with lower confidence for FP8, BitNet and KV-cache compression and the vendor/partner-reported throughput figures, which await independent verification. This
 mixed confidence profile is typical of the vendor sections: the production-relevant capabilities
 are solid, while the frontier formats and the headline performance numbers carry the flags that
 the database's methodology (Section 17) prescribes for vendor claims not yet independently

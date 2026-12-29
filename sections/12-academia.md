@@ -212,15 +212,14 @@ exemplary trajectories illustrate the dynamics (building on Section 02's history
 - **AdaRound → GPTQ → production.** Qualcomm's AdaRound (2020) established that learned rounding beats
   nearest; GPTQ (2022) scaled the output-error-minimization idea to billion-parameter models; within
   months GPTQ was in AutoGPTQ (since superseded by GPTQModel), then vLLM and TensorRT-LLM. Paper-to-production: months.
-- **SmoothQuant/AWQ → serving standard.** MIT's SmoothQuant (2022) and AWQ (2023) went from paper to
-  the reference server-serving and on-device 4-bit methods within a year, integrated into every major
+- **SmoothQuant/AWQ → serving standard.** MIT's SmoothQuant (2022) and AWQ (2023) went from paper to the reference methods for W8A8 serving and for on-device 4-bit weights within a year, integrated into every major
   serving stack.
 - **QLoRA → default fine-tuning.** UW's QLoRA (2023) became the standard PEFT method almost immediately
   via bitsandbytes and the Hugging Face ecosystem.
-- **QuIP#/AQLM → 2-bit tooling.** Cornell's QuIP# and AQLM (2023-24) reached tooling quickly but
+- **QuIP#/AQLM → 2-bit tooling.** Cornell's QuIP# and the AQLM work led from IST Austria (both early 2024) reached tooling quickly but
   production adoption lags (the kernel-speed issue of Section 05) — a case where paper-to-tooling was
   fast but tooling-to-production is slow, showing the accuracy-vs-deployability gap.
-- **BitNet → in silicon before at scale.** Microsoft's BitNet (2024) is influential and widely discussed but
+- **BitNet → in silicon before at scale.** Microsoft's BitNet (October 2023; b1.58 in February 2024) is influential and widely discussed but
   not yet production-adopted, exemplifying the research-frontier that has not yet crossed to production.
 
 The same paths side by side, with the state of each at the end of 2026:
@@ -361,8 +360,7 @@ Tim Dettmers' body of work embodies a distinctive *value* in quantization resear
 and democratization** — that has shaped the field's culture. The through-line of LLM.int8(),
 bitsandbytes, QLoRA, and NF4 is enabling people with limited hardware to use and adapt large models:
 LLM.int8() let big models run without accuracy loss on available GPUs, bitsandbytes made quantized
-inference and fine-tuning a near-transparent library call, and QLoRA let researchers fine-tune 33B-65B
-models on a single consumer GPU — an order-of-magnitude reduction in the hardware needed. This
+inference and fine-tuning a near-transparent library call, and QLoRA let researchers fine-tune a 33B model on a single 24 GB consumer GPU, and 65B on one 48 GB card — an order-of-magnitude reduction in the hardware needed. This
 democratizing thrust is not incidental; it is a deliberate research value that has drawn many
 practitioners into the field and shaped its open, tooling-centric culture. The impact is enormous:
 bitsandbytes and QLoRA are used by a vast number of practitioners and researchers, and they arguably

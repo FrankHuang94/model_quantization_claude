@@ -25,7 +25,7 @@ save(fig, "10_mediatek_roadmap")
 
 d = pd.read_csv(os.path.join(DATA, "10_mediatek_vs_qualcomm.csv"))
 fig, ax = plt.subplots(figsize=(10, 3.6))
-cols = [("mediatek_9500_9600pro", "MediaTek Dimensity 9500 / 9600 Pro", PALETTE["teal"]),
+cols = [("mediatek_9500", "MediaTek Dimensity 9500", PALETTE["teal"]),
         ("qualcomm_8elite_gen6", "Qualcomm 8 Elite Gen 6 family", PALETTE["blue"])]
 for yi, (c, _, color) in enumerate(cols):
     for xi, v in enumerate(d[c]):

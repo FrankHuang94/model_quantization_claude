@@ -41,8 +41,7 @@ Apple Intelligence actually does on-device), and the vendor-claimed specificatio
 
 The Apple Neural Engine debuted in the **A11 Bionic** (2017) with two cores and a
 vendor-claimed 0.6 TOPS, initially used for Face ID and photography features. It has grown
-across every generation since, reaching 16 cores with the A14/M1 (2020) and rising in throughput through the A17 Pro and M4. The A20 Pro and M6 (2026) are the
-first with two 16-core engines, which Apple calls the Dual 16-core Neural Engine.
+across every generation since, reaching 16 cores with the A14/M1 (2020) and rising in throughput through the A17 Pro and M4. The A20 Pro and M6 (2026) have two 16-core engines, which Apple calls the Dual 16-core Neural Engine. Until then only the two-die Ultra chips for the Mac had 32 cores.
 
 ![Apple Neural Engine throughput as published by Apple, 2017–2024](../assets/charts/08_apple_ane_timeline.png)
 
@@ -80,7 +79,7 @@ the clearest signal of when Apple's stack converged on on-device generative AI.
 | A15 | 2021 | 16 | 15.8 | INT8/FP16 | — |
 | A16 | 2022 | 16 | 17 | INT8/FP16 | — |
 | A17 Pro / M3 | 2023 | 16 | 35 / 18 | INT8/FP16 | The two figures use different precisions ⚠️ |
-| A18 / M4 | 2024 | 16 | 35 / 38 | INT8/FP16 (INT4 via Core ML) | Apple Intelligence launch silicon |
+| A18 / M4 | 2024 | 16 | 35 / 38 | INT8/FP16 (INT4 via Core ML) | Shipped with the Apple Intelligence launch |
 | A19 Pro / M5 | 2025 | 16 | not published | INT8/FP16; GPU accelerators | Neural Accelerator in each GPU core |
 | A20 Pro / M6 | 2026 | 32 (2 × 16) | not published ("2×") | FP8 added (A20 Pro) | 2 nm; A20 Pro also has CPU accelerators |
 
@@ -218,8 +217,7 @@ again.
 
 ## The Apple deployment pipeline
 
-The two paths — Core ML (for embedded model features, ANE-optimized) and MLX (for
-high-performance on-device LLMs, GPU-optimized) — are shown below.
+The three paths — Core ML (for embedded model features, ANE-optimized), Core AI (for generative models in apps from iOS 27) and MLX (for high-performance on-device LLMs, GPU-optimized) — are shown below.
 
 ```mermaid
 flowchart TD
@@ -332,15 +330,14 @@ Each ANE generation added capability aligned with Apple's evolving on-device amb
 expose to third-party developers initially. The **A12 (2018)** opened the ANE to Core ML
 developers and jumped to eight cores, making on-device inference broadly available. The
 **A14/M1 (2020)** reached sixteen cores and, crucially, brought the ANE to the Mac,
-unifying the compute story across Apple's product lines. The **A17 Pro (2023)** roughly
-doubled throughput to ~35 TOPS, arriving just as on-device generative AI became a strategic
-priority, and its successors (A18/M4, 2024) were the launch silicon for Apple Intelligence —
+unifying the compute story across Apple's product lines. The **A17 Pro (2023)** was rated at ~35 TOPS, about twice its predecessor (partly a change of unit, as noted above), arriving just as on-device generative AI became a strategic
+priority, and its successors (A18/M4, 2024) shipped as Apple Intelligence launched, which also ran on the A17 Pro and earlier M-series chips —
 the generation where the ANE's throughput and the Core ML quantization tooling (INT4
 block-wise, per-grouped-channel palettization, stateful KV cache, all landing in
 iOS 18/macOS Sequoia) came together to make a ~3B on-device LLM viable. The **M5 (2025)**
 marked a strategic addition on the *GPU* side — Neural Accelerators within each GPU core —
 reflecting that high-performance on-device LLM work (via MLX) runs on the GPU, so Apple
-brought matrix acceleration there rather than only scaling the ANE. The **A20 Pro and M6 (2026)** doubled the ANE itself for the first time since 2020, with two 16-core engines, and moved to a 2 nm process. Reading the generation history, the ANE evolved from a fixed-function photography accelerator into a general on-device neural engine, and the 2023–2025 period is when Apple's silicon, tooling, and
+brought matrix acceleration there rather than only scaling the ANE. The **A20 Pro and M6 (2026)** doubled the core count of the standard ANE for the first time since 2020, with two 16-core engines, and moved to a 2 nm process. Reading the generation history, the ANE evolved from a fixed-function photography accelerator into a general on-device neural engine, and the 2023–2025 period is when Apple's silicon, tooling, and
 models converged on on-device generative AI — with quantization (INT4, palettization, KV
 cache) as the enabling layer at every step.
 
@@ -540,14 +537,12 @@ The model runs on the GPU (for the compute-heavy path) or is structured for the 
 ANE's efficiency helps, with the runtime scheduling placement. Decode is memory-bound, so the
 4-bit weights (a quarter the FP16 traffic) deliver the interactive token rate, and the
 unified memory means no copies between compute units. The result is a capable LLM running
-entirely on-device, privately, at interactive speed — exactly the Apple Intelligence on-device
-tier, or a third-party equivalent built with the same tools. The case illustrates every
+entirely on-device, privately, at interactive speed — a third-party equivalent of the Apple Intelligence on-device tier, which itself goes further with 2-bit weights. The case illustrates every
 element of Apple's quantization story: INT4 weight quantization for the memory win, KV-cache
 quantization/statefulness for context, unified memory for copy-free execution, and the Core
 ML/MLX tooling that ties it together. It also illustrates the constraint — the model must fit
 the memory budget at the chosen bit-width, which for a phone caps the practical on-device
-model size, which is why Apple's on-device foundation model is ~3B rather than larger, with the
-Private Cloud Compute tier handling what exceeds the on-device envelope.
+model size, which is why Apple's dense on-device model has stayed at ~3B, why its 20B model has to keep most of its weights in flash, and why Private Cloud Compute handles what exceeds the on-device envelope.
 
 ## On-device personalization and the adapter strategy
 

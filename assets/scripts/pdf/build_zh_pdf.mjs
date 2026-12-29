@@ -1,7 +1,10 @@
 // Build the print PDF of the Simplified Chinese edition.
-//   npm install markdown-it mermaid playwright        (in the repo root, or set NODE_PATH)
+//   npm install markdown-it mermaid playwright @fontsource/noto-serif-sc @fontsource/noto-sans-sc
+//                                                     (in the repo root, or set NODE_PATH)
 //   node assets/scripts/pdf/build_zh_pdf.mjs [output.pdf]
-// Needs the Noto Serif/Sans CJK SC fonts and python3 with PyMuPDF (reads the page numbers for the contents list).
+// Needs python3 with PyMuPDF (reads the page numbers for the contents list). The @fontsource packages hold
+// TrueType builds of Noto; Chromium would embed the system's OpenType/CFF versions as Type 3 fonts, which
+// some print shops reject.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -20,6 +23,8 @@ const where = [...(process.env.NODE_PATH || '').split(path.delimiter).filter(Boo
 const resolve = name => nodeRequire.resolve(name, { paths: where });
 const MarkdownIt = nodeRequire(resolve('markdown-it'));
 const { chromium } = nodeRequire(resolve('playwright'));
+const fontCss = ['noto-serif-sc/400.css', 'noto-serif-sc/700.css', 'noto-sans-sc/400.css', 'noto-sans-sc/500.css', 'noto-sans-sc/700.css']
+  .map(f => { const [pkg, file] = f.split('/'); return `<link rel="stylesheet" href="${pathToFileURL(path.join(path.dirname(resolve(`@fontsource/${pkg}/package.json`)), file)).href}">`; }).join('');
 const mermaidJs = path.join(path.dirname(resolve('mermaid/package.json')), 'dist/mermaid.min.js');
 
 const SHAPE = {   // square marks stay distinguishable in black-and-white print
@@ -35,7 +40,7 @@ const headings = [];
 function chapter(file) {
   const nn = file.slice(0, 2);
   let text = fs.readFileSync(path.join(ZH, 'sections', file), 'utf8');
-  text = text.replace(/^> 中文译文，仅供参考.*\n+(?:<!-- -->\n+)?/m, '').replace(/\n---\s*\n+\*下一章[\s\S]*$/, '\n');
+  text = text.replace(/^> 中文译文，仅供参考.*\n+(?:<!-- -->\n+)?/m, '').replace(/\n(?:---\s*\n+)?\*(?:下一章|全书完)[^\n]*\s*$/, '\n');
   const md = new MarkdownIt({ html: true, linkify: false });
   const notes = [];
   let fig = 0, h2 = 0;
@@ -78,12 +83,12 @@ function chapter(file) {
   if (notes.length) html += `<section class="endnotes"><h2 data-skip>本章链接</h2><ol>${notes.map(u => `<li>${esc(u)}</li>`).join('')}</ol></section>`;
   const h = headings.findLast(x => x.level === 1);
   const head = `第 ${nn} 章　${h.title}`;
-  const box = `font: 500 7.8pt "Noto Sans CJK SC"; color: #5b6b7a;`;
+  const box = `font: 500 7.8pt "Noto Sans SC"; color: #5b6b7a;`;
   const furniture = side => side === 'left'
     ? `@top-left{content:"${head}";${box}} @bottom-left{content:counter(page);${box}}`
     : `@top-right{content:"边缘 AI 模型量化技术参考";${box}} @bottom-right{content:counter(page);${box}}`;
   let css = `@page p${nn}:left{${furniture('left')}} @page p${nn}:right{${furniture('right')}}`;
-  if (html.includes(`land${nn}`)) css += `@page land${nn}{size:A4 landscape;margin:18mm 16mm 16mm;@top-left{content:"${head}";${box}}@bottom-right{content:counter(page);${box}}}`;
+  if (html.includes(`land${nn}`)) css += `@page land${nn}{size:A4 landscape;margin:18mm 16mm 19mm;@top-left{content:"${head}";${box}}@bottom-right{content:counter(page);${box}}}`;
   return { css, html: `<section class="chapter" style="page:p${nn}">${symbols(html)}</section>` };
 }
 
@@ -97,7 +102,7 @@ const front = pages => `
 <div class="b">内容更新至 ${UPDATED}<br>英文原文与数据：${REPO.replace('https://', '')}</div></section>
 <section class="front" style="page:front"><h1>阅读说明</h1>
 <p>本册是英文技术参考资料 <span lang="en">Model Quantization for Edge AI</span> 的简体中文译本，仅供参考。译文与英文版如有出入，以英文版为准。英文版首次发布于 2026 年 7 月 23 日，更新于 ${UPDATED}；勘误与更新记录见项目中的 CHANGELOG.md。</p>
-<h3>成熟度与可信度标记</h3>
+<h3>成熟度与置信度标记</h3>
 <table class="legend"><thead><tr><th>标记</th><th>名称</th><th>含义</th></tr></thead><tbody>
 <tr><td>🟢</td><td>已量产</td><td>已在出货芯片、应用或广泛使用的模型中大规模部署</td></tr>
 <tr><td>🟡</td><td>仅 SDK 可用</td><td>SDK、工具包或研究代码已提供，实际采用有限或未经证实</td></tr>
@@ -110,7 +115,7 @@ const front = pages => `
 <p>正文中的上标数字（如 <sup class="fn">[3]</sup>）对应各章末尾“本章链接”中的网址。电子版中的链接可直接点击。产品、方法与论文名称保留英文，术语的中英文对照见第 17 章。</p></section>
 <section class="front toc" style="page:front"><h1>目录</h1>${toc(pages)}</section>`;
 const html = pages => `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>边缘 AI 模型量化技术参考（简体中文译本）</title>
-<style>${fs.readFileSync(path.join(HERE, 'print.css'), 'utf8')}${chapters.map(c => c.css).join('')}</style></head><body>${symbols(front(pages))}${chapters.map(c => c.html).join('')}</body></html>`;
+${fontCss}<style>${fs.readFileSync(path.join(HERE, 'print.css'), 'utf8')}${chapters.map(c => c.css).join('')}</style></head><body>${symbols(front(pages))}${chapters.map(c => c.html).join('')}</body></html>`;
 
 const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'zhpdf-'));
 const browser = await chromium.launch();
@@ -120,10 +125,15 @@ async function print(pages, file) {
   const src = path.join(tmp, 'book.html');
   fs.writeFileSync(src, html(pages));
   await page.goto(pathToFileURL(src).href);
+  await page.evaluate(async () => {                      // load every subset the text needs before measuring
+    const text = [...new Set(document.body.textContent)].join('');
+    for (const f of ['400 10px "Noto Serif SC"', '700 10px "Noto Serif SC"', '400 10px "Noto Sans SC"', '500 10px "Noto Sans SC"', '700 10px "Noto Sans SC"']) await document.fonts.load(f, text);
+    await document.fonts.ready;
+  });
   if (!diagrams) {
     await page.addScriptTag({ path: mermaidJs });
     diagrams = await page.evaluate(async () => {
-      const setup = wrap => mermaid.initialize({ startOnLoad: false, theme: 'neutral', fontFamily: '"Noto Sans CJK SC"', markdownAutoWrap: true,
+      const setup = wrap => mermaid.initialize({ startOnLoad: false, theme: 'neutral', fontFamily: '"Noto Sans SC"', markdownAutoWrap: true,
         flowchart: { useMaxWidth: false, nodeSpacing: 14, rankSpacing: 19, padding: 6, wrappingWidth: wrap, subGraphTitleMargin: { top: 3, bottom: 9 } }, themeVariables: { fontSize: '14px' } });
       await document.fonts.ready;
       const out = [];

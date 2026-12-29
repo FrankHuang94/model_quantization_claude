@@ -7,7 +7,7 @@
 
 ## Methodology: how this database grades its claims
 
-Every substantive claim in this reference carries two orthogonal tags — a **maturity** level (what can be
+Every entity in the master database, and most comparison tables, carry two orthogonal tags — a **maturity** level (what can be
 deployed) and a **confidence** level (how solid the evidence). Understanding these is essential to reading
 the database correctly, because the reference is designed to be *used* (for procurement, research, and
 engineering decisions), and conflating "demonstrated in a paper" with "deployable at scale," or
@@ -28,13 +28,13 @@ that different entity types warrant different evidentiary treatment.
   Verifiable in shipping products. *Example:* INT8 PTQ, 4-bit weight-only LLM quantization, the shipping
   NPUs.
 - 🟡 **sdk-limited** — Available in an SDK, toolkit, or research codebase, but with limited or unverified
-  production adoption. The capability exists in tooling; broad deployment is unproven. *Example:* QuIP# 2-bit, HQQ, ternary LLMs.
+  production adoption. The capability exists in tooling; broad deployment is unproven. *Example:* QuIP# 2-bit, QuaRot/SpinQuant, HQQ, ternary LLMs.
 - 🔴 **research-only** — Demonstrated in papers or prototypes; not packaged for general deployment.
-  *Example:* QuaRot/SpinQuant, binary networks.
+  *Example:* binary CNNs, LLM-QAT, the draft IEEE P3109 formats.
 
 ### The confidence taxonomy
 
-- **official-spec** — Vendor datasheet, published spec sheet, or peer-reviewed paper with the exact claim.
+- **official-spec** — Vendor datasheet, published spec sheet, model card or standards document with the exact claim.
   Highest confidence. *Example:* Qualcomm's disclosed Hexagon precision support.
 - **sdk-docs** — Inferred from SDK/compiler documentation or release notes (capability exists in tooling;
   adoption unverified). *Example:* framework quantization capabilities.
@@ -55,7 +55,7 @@ the database.
 ```mermaid
 flowchart TD
     A([A claim about quantization]) --> B{Source type?}
-    B -- Vendor datasheet /<br/>peer-reviewed paper with exact claim --> C[official-spec]
+    B -- Vendor datasheet /<br/>spec sheet or standard --> C[official-spec]
     B -- SDK / compiler docs --> D[sdk-docs]
     B -- Academic paper --> E[paper]
     B -- Press release /<br/>keynote / self-reported --> F[press]

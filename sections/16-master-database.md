@@ -32,7 +32,7 @@ map** (see the landscape by category, maturity, and precision).
 
 ![Master database: entity count by category](../assets/charts/16_entity_by_category.png)
 
-The 114 entities distribute across categories as shown: the largest categories are **methods** (28 — the quantization techniques of Sections 02–05), **startups** (23 — the commercial landscape of Section 13) and **frameworks** (23 — the tooling of Sections 05–11), then **research labs** (14 — Section 12) and **chipmakers** (10 — Sections 08–11), with smaller counts of model systems (6), formats, standards, benchmarks and IP vendors. The December 2026 update added 22 entities. Six of them reflect one development: models released at low precision by the lab that trained them now form a category of their own. This distribution reflects the reference's structure and the field's shape: a rich
+The 114 entities distribute across categories as shown: the largest categories are **methods** (28 — the quantization techniques of Sections 02–05), **startups** (23 — the commercial landscape of Section 13) and **frameworks** (23 — the tooling of Sections 05–11), then **research labs** (14 — Section 12) and **chipmakers** (10 — Sections 08–11), with smaller counts of model systems (6), formats, standards, benchmarks and IP vendors. The December 2026 update added 22 entities. Five of them reflect one development: models released at low precision by the lab that trained them, which now join Apple Intelligence in the model-system category. This distribution reflects the reference's structure and the field's shape: a rich
 method landscape (the algorithms), a substantial commercial ecosystem (startups and frameworks), a
 concentrated research community (labs), and a defined set of silicon players (chipmakers). The
 predominance of methods and startups shows that quantization is both a deep technical field (many
@@ -41,9 +41,7 @@ standards reflect the consolidation of the numeric-format and standardization la
 
 ![Precision-support heatmap across chipmakers](../assets/charts/16_precision_heatmap.png)
 
-The precision-support heatmap across the ten chipmakers consolidates the per-vendor detail of Sections
-08–11 into a single view. It uses the same data file as the Section 06 heatmap. **INT8** is universal and **FP16**
-nearly so (Arm's microNPUs are integer-only). **INT4** is broadly supported. **FP8** is listed
+The precision-support heatmap across the ten chipmakers consolidates the per-vendor detail of Sections 08–11 into a single view (it includes ARM, filed here as an IP vendor, and leaves out Mobileye). It uses the same data file as the Section 06 heatmap. **INT8** is universal and **FP16** nearly so (Arm's microNPUs are integer-only, and Google's support is partial). **INT4** is broadly supported. **FP8** is listed
 by six of the ten: Qualcomm, Apple, MediaTek, NVIDIA, Intel and Huawei. Below that the vendors
 diverge: Qualcomm lists INT2, MediaTek a ternary mode, Apple ships 2-bit models without
 documenting the hardware, and NVIDIA and Huawei list FP4. A dash means that the vendor has not
@@ -53,7 +51,7 @@ disclosed support, which is weaker than saying that support is absent.
 
 A key analytical view is the **maturity distribution** across the database. Of the 114 entities, 78 are 🟢 production-shipped — the chipmakers (all shipping silicon), the frameworks (all deployed
 tooling), the production methods (INT8, 4-bit weight-only), the major research labs (whose methods
-shipped), and the commercial startups (whose products are deployed). Another 26 are 🟡 sdk-limited — the emerging methods (QuIP#, AQLM, HQQ, TurboQuant, BitNet), PrismML's ternary models, Core AI, and the earlier-stage startups. Ten are 🔴 research-only — the rotation methods and SpQR, the historical methods (BinaryConnect, XNOR-Net, Deep Compression), the draft IEEE P3109 standard, and startups that failed or restarted before shipping in volume (Rain, Untether, Mythic). Since July, MXFP4 and the OCP MX standard moved from 🟡 to 🟢, BitNet from 🔴 to 🟡, and low-bit KV-cache methods from 🟢 to 🟡, because the 2–4-bit versions in the papers are not what production systems run. This distribution maps precisely onto the field's structure: a large production core (the
+shipped), and the commercial startups (whose products are deployed). Another 28 are 🟡 sdk-limited — the emerging methods (QuIP#, AQLM, SpQR, the rotation methods, HQQ, TurboQuant, BitNet), PrismML's ternary models, Core AI, and the earlier-stage startups. Eight are 🔴 research-only — LLM-QAT, the historical methods (BinaryConnect, XNOR-Net, Deep Compression), the draft IEEE P3109 standard, and startups that failed or restarted before shipping in volume (Rain, Untether, Mythic). Since July, MXFP4 and the OCP MX standard moved from 🟡 to 🟢, BitNet from 🔴 to 🟡, and low-bit KV-cache methods from 🟢 to 🟡, because the 2–4-bit versions in the papers are not what production systems run. This distribution maps precisely onto the field's structure: a large production core (the
 solved regimes and shipping players), an emerging middle (the maturing frontier), and a research frontier
 (the aggressive methods and novel hardware). The maturity tags are the database's most important
 analytical dimension because they encode the crucial production-vs-research distinction the whole
@@ -119,8 +117,7 @@ it.
 ## Precision-support patterns across the full database
 
 Looking across all 114 entities' precision-support fields reveals the field's precision landscape in
-aggregate. **INT8** is the most common precision across the database — supported by essentially every
-chipmaker, framework, and production method, confirming its status as the universal baseline. **INT4/W4**
+aggregate. **INT8** is the most common precision across the database — supported by every chipmaker and most frameworks (the 4-bit weight methods are the main exception), confirming its status as the universal baseline. **INT4/W4**
 is the second-most-common, appearing across the chipmakers, the LLM-quant methods, and the frameworks —
 the on-device-LLM workhorse. **FP16/BF16** appears across the hardware (as the high-precision baseline).
 The **sub-4-bit precisions** (W3, W2, 1.58-bit, binary) appear concentrated in the method and research-lab
@@ -341,10 +338,10 @@ notable output, and full section cross-references), see the
 | **Marlin** | fast 4-bit GPU kernels | W4A16 | 🟢 | Near-optimal 4-bit matmul kernels | Marlin (IST Austria) | sdk-docs | 05 |
 | **NF4/QLoRA** | non-uniform 4-bit + adapter finetune | W4 | 🟢 | NormalFloat4 + single-GPU finetuning | QLoRA paper + bitsandbytes | paper | 05 |
 | **OmniQuant** | learned equivalent transforms | W4A4, W4 | 🟡 | Learned scaling/clipping | OmniQuant paper | paper | 05 |
-| **QuaRot/SpinQuant** | rotation-enabled W4A4 | W4A4 | 🔴 | Rotations enable integer 4-bit activations | QuaRot/SpinQuant papers | paper | 05 |
+| **QuaRot/SpinQuant** | rotation-enabled W4A4 | W4A4 | 🟡 | Rotations enable integer 4-bit activations | QuaRot/SpinQuant papers | paper | 05 |
 | **QuIP#** | rotation + E8 lattice codebook | W2, W3 | 🟡 | Strongest fast 2-bit post-training method | QuIP# paper | paper | 05 |
 | **SmoothQuant** | activation outlier migration | W8A8 | 🟢 | Migrates activation outliers into weights | SmoothQuant paper | paper | 05 |
-| **SpQR** | sparse outlier isolation | ~3.5-bit | 🔴 | Near-lossless sub-4-bit via sparse outliers | SpQR paper | paper | 05 |
+| **SpQR** | sparse outlier isolation | ~3.5-bit | 🟡 | Near-lossless sub-4-bit via sparse outliers | SpQR paper | paper | 05 |
 | **SqueezeLLM** | dense-and-sparse LLM quant | W3, W4 | 🟡 | Sensitivity-based non-uniform | SqueezeLLM (Berkeley) | paper | 05 12 |
 | **TurboQuant** | rotation + scalar quantization with distortion bound | KV ~3-4 bit | 🟡 | Data-free; near-optimal distortion proof | TurboQuant (ICLR 2026) | paper | 05 12 |
 | **XNOR-Net** | binary weights+activations | binary | 🔴 | ImageNet-scale binary net | XNOR-Net | paper | 02 |
@@ -457,7 +454,7 @@ highlighting, as they reveal the ecosystem's connective tissue:
 - **The format-to-silicon dependencies.** The formats (*FP8*, *MXFP4*) and their standard (*OCP MX*)
   depend on silicon implementing them (*NVIDIA*, *Qualcomm*, and the OCP consortium members), linking the
   format, standard, and chipmaker categories.
-- **The acquisition relationships.** Several startups were acquired by the incumbents: *Neural Magic* → Red Hat/IBM, *Deci AI* and *OctoAI* → NVIDIA, *Deeplite* → STMicroelectronics, *Modular* → Qualcomm, *Hailo* → Microchip, linking the startup and chipmaker
+- **The acquisition relationships.** Several startups and tool companies were acquired by the incumbents: *Neural Magic* → Red Hat/IBM, *Deci AI* and *OctoAI* → NVIDIA, *Deeplite* → STMicroelectronics, *Modular* → Qualcomm, *Hailo* → Microchip, linking the startup and chipmaker
   categories through the consolidation dynamic of Section 13.
 
 These relationships mean the database is not just a flat list but a graph, with entities connected by
@@ -497,8 +494,7 @@ to keep current.
 ## Synthesis
 
 The master database consolidates 114 entities across ten categories into a single deduplicated,
-maturity-and-confidence-tagged map of the quantization ecosystem. Its distribution (methods and startups
-the largest categories) reflects a field that is both deeply technical and actively commercial; its
+maturity-and-confidence-tagged map of the quantization ecosystem. Its distribution (methods, startups and frameworks the largest categories) reflects a field that is both deeply technical and actively commercial; its
 maturity distribution (a large production core, an emerging middle, a research frontier) mirrors the
 field's structure; its confidence spectrum encodes the epistemic honesty the reference demands; and its
 cross-cutting relationships (research-to-production chains, dual roles, method-tool pairings,

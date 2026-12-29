@@ -67,7 +67,7 @@ hardware-ahead-of-software pattern of Sections 04 and 06. The 2026 parts add no 
 | Snapdragon 8 Gen 1 | 2021 | INT8, INT16, FP16 | Larger NPU |
 | Snapdragon 8 Gen 2 | 2022 | **INT4**, INT8, INT16, FP16 | INT4 + micro-tile inferencing |
 | Snapdragon 8 Gen 3 | 2023 | INT4, INT8, INT16, FP16 (mixed) | Gen-AI redesign; on-device LLMs/diffusion |
-| Snapdragon 8 Elite | 2024 | INT4, INT8, INT16, FP16 | Oryon CPU; larger NPU, agentic focus |
+| Snapdragon 8 Elite | 2024 | INT4, INT8, INT16, FP16 | Oryon CPU; larger NPU |
 | Snapdragon 8 Elite Gen 5 | 2025 | **INT2**, INT4, INT8, INT16, **FP8**, FP16 | 12 scalar + 8 vector + 1 tensor; +37% NPU ⚠️ |
 | Snapdragon 8 Elite Gen 6 | 2026 | INT2, INT4, INT8, INT16, FP8, FP16 | 2 nm; Element Accelerator; +14% NPU ⚠️ |
 | Snapdragon 8 Elite Extreme Gen 6 | 2026 | Same six formats | +35% NPU, 50% more shared memory ⚠️ |
@@ -136,8 +136,7 @@ the MAX inference engine, and was founded by Chris Lattner, who created LLVM and
 runs Qualcomm's advanced AI software and platforms group. The price was reported at about $3.9
 billion in stock ([CNBC, June 2026](https://www.cnbc.com/2026/06/24/qualcomm-ai-chip-modular-software.html)).
 
-The deal addresses the weakness this section describes under "developer experience": QNN is
-powerful but hard to learn, and its kernels are closed. Modular's stack lets one kernel source
+The deal addresses the weakness this section describes under "developer experience": QNN is powerful but hard to learn. Its kernels are also closed. Modular's stack lets one kernel source
 target different vendors' hardware. What it will mean for Hexagon is not yet known. We found no
 announced MAX back end for the Hexagon NPU as of December 2026, so treat any such claim as
 speculative ⚠️. The acquisition also removes one of the few independent, cross-vendor compiler
@@ -263,8 +262,7 @@ heterogeneous-within-the-NPU design lets the Hexagon handle the mixed operation 
 model — the matmuls on the tensor units, the activations and normalizations on the vector
 units, control on the scalar units — without offloading to the GPU or CPU, which minimizes the
 fallback penalties of Section 06. For quantization specifically, the tensor accelerator's
-native support for INT4/INT8/INT16 (and now INT2/FP8) is what turns a quantized model into a
-compute speedup rather than just a memory saving.
+native support for INT4/INT8/INT16 (and now FP8) is what turns a quantized model into a compute speedup rather than just a memory saving. INT2 is different: on the X2 generation, at least, the weights are expanded before the arithmetic, so the gain is in memory and bandwidth.
 
 **Micro-tile inferencing**, introduced with the Snapdragon 8 Gen 2 and refined since, is a
 Qualcomm-specific technique worth understanding. It breaks the quantized matmul into small

@@ -3,7 +3,8 @@
 ## 2026-12-29
 
 A review of the July 2026 edition against vendor documents, papers and press reports. It
-corrected errors and added developments through December 2026.
+corrected errors, added developments through December 2026, and added a Simplified Chinese
+translation with a print PDF.
 
 ### Errors corrected
 
@@ -29,6 +30,13 @@ wrong or unsupported.
 | 13 | Untether AI's technology went to AMD; Rain AI and Mythic as ongoing ventures | AMD hired Untether's team only. Rain AI is defunct in practice. Mythic collapsed in 2022 and raised $125M in December 2025. |
 | 04 | BF16 dynamic range of about 38 orders of magnitude | About 78, from smallest subnormal to maximum. Other formats on the chart were also recalculated. |
 | 02 data | Deep Compression dated 2017 | 2015–16. |
+| 03 | Sign error in the worked quantization example; zero-point missing from a formula | Corrected. |
+| 04 | GGUF scale overhead described as "far less" than 0.5 bits per weight | It is about 0.5, against 1.0 for the FP16 alternative. |
+| 06 | A 4-bit weight saves "a quarter" of data-movement energy against 16-bit | About three quarters. |
+| 07 | Choose the *lowest* bit-width that fits | The highest that fits, as the rest of the section says. |
+| 11 | Kirin 970 credited with Huawei's DaVinci NPU | Its NPU used Cambricon IP; DaVinci reached phones in 2019. |
+| 11 | "ARM does not make chips" | Out of date: Arm announced its own data-center CPU in March 2026. |
+| 01, 02, 05, 11, 16 | Different maturity ratings for the same item in different sections | Aligned. |
 | 06 | Roofline chart placed the vision workload below the ridge point yet at peak throughput | Moved into the compute-bound region. |
 | 16 | One Mermaid diagram | Had a syntax error and never rendered on GitHub. Fixed. |
 | README | Script name `01_pipeline_maturity.py`; every chart backed by a CSV | The script is `01_exec_summary.py`; several charts had values written in the code. They now read CSV files. |

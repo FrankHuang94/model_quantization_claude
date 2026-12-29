@@ -61,10 +61,8 @@ The quadrant above places the field's major techniques by production adoption
 (horizontal) and accuracy retention relative to an FP16 baseline (vertical).
 Three clusters are visible. In the upper right sit the **production-standard**
 techniques — INT8 PTQ and QAT, weight-only INT4 for LLMs, FP8, and NF4-based
-QLoRA fine-tuning — high accuracy retention *and* broad adoption. Along the top
-edge but further left are techniques with **excellent accuracy but narrower
-adoption**, typically because they require specialized kernels or hardware (non-uniform formats other than NF4, ternary LLMs). The lower-left region holds the aggressive schemes applied *after* training —
-post-training INT2, W4A4 and 1-bit weights — which have not cleared the accuracy or
+QLoRA fine-tuning — high accuracy retention *and* broad adoption. Further left, at somewhat lower accuracy scores, are techniques with **good accuracy but narrower adoption**, typically because they require specialized kernels or hardware (non-uniform formats other than NF4, ternary LLMs). The left side holds the aggressive schemes applied *after* training —
+post-training INT2, integer W4A4 and binary networks — which have not cleared the accuracy or
 tooling bar for general use. Two-bit weights obtained through quantization-aware
 training sit well to the right of them: same bit-width, very different maturity. The
 positions are this reference's editorial scores, not measurements.
@@ -83,7 +81,7 @@ maturity taxonomy applied throughout this database.
 | NF4 / QLoRA | W4 (fine-tune) | 🟢 production-shipped | De-facto standard for fine-tuning large models on limited VRAM |
 | GGUF k-quants (llama.cpp) | 2–8 bit mixed | 🟢 production-shipped | The dominant local-LLM distribution format |
 | FP8 (E4M3/E5M2) | W8A8 (float) | 🟢 production-shipped (data center) / 🟡 emerging (edge) | Hopper/Blackwell, flagship 2025 mobile NPUs |
-| SmoothQuant (W8A8 activations) | W8A8 | 🟡 sdk-limited | Server LLM serving; less common on edge |
+| SmoothQuant (W8A8 activations) | W8A8 | 🟢 production-shipped (servers) | Server LLM serving; less common on edge |
 | KV-cache quantization (INT8/FP8) | KV 8-bit | 🟢 production-shipped | Apple's on-device model (8-bit), Gemma 4 (INT8), vLLM (FP8); 3–4-bit caches are 🟡 |
 | FP4 / MXFP4 / NVFP4 | W4 or W4A4 (float) | 🟢 production-shipped (data center, Jetson Thor) / 🟡 (phones) | Native checkpoints: gpt-oss (MXFP4), DeepSeek-V4 (FP4 experts) |
 | 2-bit weights via QAT | W2 (some W4) | 🟢 production-shipped (first-party) | Apple on-device model (2025→), Gemma 4 E2B/E4B mobile format (2026) |
@@ -115,7 +113,7 @@ where most of the real-world friction lives.
   — the Snapdragon 8 Elite Gen 5 (2025) and both Gen 6 parts (Sept 2026) list
 INT2/INT4/INT8/INT16 and FP8/FP16 — but its tooling (AIMET, AI Engine Direct/QNN) has a
   steeper learning curve than the desktop ecosystems. Apple's Neural Engine and
-  MediaTek's APU are similarly silicon-strong.
+  MediaTek's NPU are similarly silicon-strong.
 - **Tooling-led:** NVIDIA is the outlier that leads on *both* axes — TensorRT /
   TensorRT-LLM plus a mature CUDA quantization stack — but its edge footprint
   (Jetson) is a smaller market than mobile. Intel (OpenVINO, Neural Compressor)
@@ -187,17 +185,15 @@ in Sections 08–11.
 | Qualcomm Hexagon | 🟢 | 🟢 | 🟡 | 🟢 (2025+ flagships) | 🔴 | AIMET, QNN / AI Engine Direct, Modular (acquired 2026) | High |
 | Apple (ANE + GPU) | 🟢 | 🟢 | 🟢 (first-party model) | 🟢 (A20 Pro) | 🟡 (weight format) | Core AI, Core ML Tools, MLX | High |
 | MediaTek NPU | 🟢 | 🟢 | 🟡 (BitNet 1.58-bit) | 🟢 (since 9400+) | 🔴 | NeuroPilot, LiteRT | Medium |
-| Samsung Exynos NPU | 🟢 | 🟡 | 🔴 | 🟡 | 🔴 | ENN SDK | Medium |
+| Samsung Exynos NPU | 🟢 | 🟡 | 🔴 | 🔴 | 🔴 | ENN SDK | Medium |
 | Google Tensor / Edge TPU | 🟢 | 🟢 | 🟡 (Gemma 4 mobile format) | 🔴 | 🔴 | LiteRT / LiteRT-LM | High |
 | NVIDIA Jetson | 🟢 | 🟢 | 🔴 | 🟢 | 🟢 (Jetson Thor) | TensorRT Edge-LLM, Model Optimizer | Very high |
 | Intel (NPU/GPU) | 🟢 | 🟢 | 🔴 | 🟢 (NPU 5) | 🔴 | OpenVINO, Neural Compressor | Very high |
-| AMD Ryzen AI | 🟢 | 🟢 | 🔴 | 🟡 | 🔴 | Ryzen AI SW, Quark | Medium |
+| AMD Ryzen AI | 🟢 | 🟢 | 🔴 | 🔴 | 🔴 | Ryzen AI SW, Quark | Medium |
 | ARM Ethos NPU IP | 🟢 | 🟡 | 🔴 | 🔴 | 🔴 | Vela compiler, ExecuTorch | Medium |
 
 Legend: 🟢 production-shipped · 🟡 sdk-limited / emerging · 🔴 not supported / research-only.
-🔴 means "not disclosed by the vendor", which is weaker than "impossible". Cells for
-first-generation support carry a ⚠️ confidence flag — vendor format claims frequently
-precede robust software support by one or more product cycles.
+🔴 means "not disclosed by the vendor", which is weaker than "impossible". Read first-generation support with care: vendor format claims frequently precede robust software support by one or more product cycles.
 
 ## What "leads" actually means in 2026
 
@@ -272,7 +268,7 @@ These are orthogonal. A technique can be research-only but backed by a strong pe
 reviewed paper (high confidence, low maturity — e.g. QuIP#), while a hardware
 format can be production-shipped but supported only by a vendor press claim with
 no independent benchmark (high maturity, medium confidence — e.g. many first-
-generation FP4 mobile claims). Conflating the two is the single most common error
+generation INT2 claims for phone NPUs). Conflating the two is the single most common error
 in vendor-comparison writing, and this database keeps them separate throughout.
 
 ## How the rest of this database is organized

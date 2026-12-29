@@ -67,8 +67,7 @@ The pieces are converging: the accuracy methods exist (QAT for owners; QuIP# and
 (fitting ever-larger models on-device) creates demand. The gating factors are (1) closing the remaining
 accuracy gap at 2-bit for hard tasks (reasoning, code), where current methods still lose meaningful
 capability; (2) fast kernels for the codebook methods, whose decode complexity currently limits
-throughput; and (3) availability — whether more labs follow Google in publishing QAT checkpoints, which would remove the need for post-training 2-bit methods altogether. The likely trajectory: 3-bit becomes a
-practical option for memory-constrained deployments in the near term, and 2-bit becomes viable for
+throughput; and (3) availability — whether more labs follow Google in publishing QAT checkpoints, which would remove the need for post-training 2-bit methods altogether. The likely trajectory: 3-bit becomes a practical option for memory-constrained deployments toward 2028–29, and 2-bit becomes viable for
 large models where the memory pressure justifies the accuracy cost and the kernels mature, but a
 *general* 2-bit production floor (all models, all tasks) remains uncertain within the 5-year window. The more confident claim is that the share of on-device inference running on 2-bit weights
 will grow, because Apple and Google distribute such models themselves, while hand-quantized

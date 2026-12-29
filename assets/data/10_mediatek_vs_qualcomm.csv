@@ -1,4 +1,4 @@
-format,mediatek_9500_9600pro,qualcomm_8elite_gen6
+format,mediatek_9500,qualcomm_8elite_gen6
 FP16,2,2
 INT16,2,2
 INT8,2,2

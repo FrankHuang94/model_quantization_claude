@@ -65,7 +65,7 @@ from the first round:
 | DGX Spark (Atlas Inference) | Not stated | 20.1 tok/s | Met target | MLCommons supplement |
 | AMD Strix Halo (Atlas Inference) | Not stated | 19.63 tok/s | Met target | MLCommons supplement |
 
-The accuracy floor makes the first two rows a fair comparison of software on identical hardware:
+The first two rows compare software on the same kind of hardware and the same workload. NVIDIA's entry met the accuracy requirement; no accuracy figure for the reference run was found:
 a 6.4-fold difference comes from the format, the kernels and speculative decoding together, and
 cannot be credited to quantization alone.
 
@@ -256,8 +256,7 @@ fuller treatment of *why* TOPS is nearly useless for cross-vendor comparison is 
 hardware can perform per second under ideal conditions. It is misleading for several compounding
 reasons. First, it is **precision-dependent**: a chip's TOPS at INT4 is higher than at INT8 (more
 operations per cycle at lower precision), so a headline TOPS number without a specified precision is
-meaningless, and vendors often quote the highest-precision-lowest number (INT4 or lower) for the
-biggest figure. Second, it is a **peak, not achieved, number**: real workloads reach a fraction of
+meaningless, and vendors often quote the lowest precision (INT4 or below), which gives the biggest figure. Second, it is a **peak, not achieved, number**: real workloads reach a fraction of
 peak (often 20-50%) due to memory bottlenecks, utilization inefficiencies, and the workload's actual
 arithmetic intensity (Section 06's roofline) — a chip with high peak TOPS but low memory bandwidth will
 badly underperform its TOPS on the memory-bound LLM-decode workload. Third, it **ignores accuracy**:
@@ -277,7 +276,7 @@ The current benchmark landscape is the product of an evolution worth sketching. 
 benchmarking was **accuracy-only** — the ImageNet leaderboard, reporting top-1/top-5 accuracy, with no
 standardized *performance* measurement. As deep learning moved to production and efficiency mattered,
 **performance benchmarks** emerged, initially vendor-specific and non-comparable (each vendor published
-its own numbers). **MLPerf** launched (2018, by MLCommons) to bring standardized, credible,
+its own numbers). **MLPerf** launched in 2018 (it has been run by MLCommons since 2020) to bring standardized, credible,
 cross-vendor benchmarking, addressing the non-comparability of vendor numbers — its accuracy-constrained
 design was a direct response to the gaming-by-accuracy-loss problem. Mobile-specific benchmarks
 (AI-Benchmark from ETH Zurich, later Geekbench AI, MLPerf Mobile) emerged as mobile NPUs proliferated.

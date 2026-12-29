@@ -164,7 +164,7 @@
   "2x INT4 rate + KV compression": "INT4 速率翻倍 + KV 压缩",
   "MediaTek Dimensity flagships: what each generation added for quantized inference": "联发科 Dimensity 旗舰：历代为量化推理新增的能力",
   "BitNet 1.58-bit": "BitNet 1.58 位",
-  "MediaTek Dimensity 9500 / 9600 Pro": "联发科 Dimensity 9500 / 9600 Pro",
+  "MediaTek Dimensity 9500": "联发科 Dimensity 9500",
   "Qualcomm 8 Elite Gen 6 family": "高通 8 Elite Gen 6 系列",
   "Formats each vendor lists for its 2025–26 flagship NPUs (filled = listed)": "两家厂商为 2025–26 年旗舰 NPU 列出的格式（实心 = 已列出）",
   "Silicon\nprecision breadth": "芯片\n精度广度",
@@ -285,7 +285,7 @@
   "sdk-limited": "仅 SDK 可用",
   "research-only": "仅研究",
   "Entities": "条目数",
-  "Source-confidence distribution across the database": "数据库条目的来源可信度分布",
+  "Source-confidence distribution across the database": "数据库条目的来源置信度分布",
   "Maturity distribution across the database": "数据库条目的成熟度分布",
   "Database methodology: how the reference's claims are graded": "数据库方法：本参考资料如何为各项说法分级"
  },
